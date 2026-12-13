@@ -1,0 +1,102 @@
+CYBER RUNNER — KONSEP BEAT & PEMETAAN JALUR (DRUM-SYNC)
+=========================================================
+
+1. VISI KONSEP BEAT
+-------------------
+Setiap not balok yang muncul di jalur permainan harus benar-benar sinkron
+dengan pukulan drum asli pada lagu yang diputar:
+- Simbal crash di awal ketukan/bar/reff (pembuka energi/aksen)
+- Kick dan snare pada tiap ketukan dasar
+- Hi-hat sebagai pengisi ritme (khususnya di mode HARD)
+
+Not balok TIDAK boleh terpancing oleh suara piano/gitar akustik/vokal saat
+drum belum masuk, dan TIDAK boleh ditarik menjauh dari pukulan drum asli oleh
+satu grid BPM global pada lagu yang temponya organik (rock/metal/live feel).
+
+
+2. ARSITEKTUR DETEKSI YANG DITERAPKAN (OPSI A-2: HYBRID)
+--------------------------------------------------------
+Sistem chart menggunakan pendekatan Hybrid:
+
+a) Lagu Bawaan (public/songs/ -> public/charts/<id>.json)
+   - Dianalisis terlebih dahulu secara offline menggunakan skrip
+     `npm run generate-charts` (HPSS + Multi-band Spectral Flux).
+   - Output disimpan sebagai JSON ringan berisi metadata tempo dan daftar
+     event drum: { t, type: "kick" | "snare" | "crash" | "hat", s }.
+   - Keuntungan:
+     * Loading di browser instan (tidak perlu decode & analisis MP3 penuh).
+     * Bisa disempurnakan lagi di masa depan dengan hasil pemisahan stem
+       drum AI (misalnya Demucs) atau edit manual tanpa mengubah kode game.
+
+b) Lagu Upload Pemain (browser auto-detector)
+   - Memakai engine analisis yang sama (`src/chart/drumAnalyzer.js`):
+     1. STFT + Median-Filter HPSS (Harmonic-Percussive Source Separation)
+        untuk membuang instrumen bernada (piano, gitar, vokal) dan menyisakan
+        komponen perkusif.
+     2. Multi-band log-compressed spectral flux:
+        - Kick      : 45-150 Hz
+        - Snare     : gabungan body (160-420 Hz) + snap (1400-4800 Hz)
+        - Crash     : 3200-10500 Hz + cek sustain tail setelah serangan
+        - Hi-hat    : 6200-10500 Hz
+     3. Drum-presence gate agar intro non-drum tetap bersih.
+     4. Filtering berdasarkan difficulty tanpa merusak waktu asli pukulan drum.
+
+
+3. PERTIMBANGAN MASA DEPAN: PEMETAAN 4 JALUR (B-1 vs B-2)
+---------------------------------------------------------
+Saat ini metadata `type` ("kick" | "snare" | "crash" | "hat") dan `strength`
+sudah diteruskan ke `rhythmEngine`. Untuk tahap pengembangan berikutnya, ada
+dua opsi konsep pemetaan not balok ke 4 jalur permainan:
+
+### OPSI B-1 — Gaya Drum Kit Tetap (ala Rock Band Drums / DrumMania)
+Pemetaan jalur tetap per instrumen drum:
+- Jalur 1 (Cyan)    : Kick
+- Jalur 2 (Hijau)   : Snare
+- Jalur 3 (Kuning)  : Hi-hat / Tom
+- Jalur 4 (Magenta) : Crash / Ride Simbal
+
+Perilaku khusus:
+- Jika Kick + Crash berbunyi bersamaan di awal bar/reff:
+  * Mode HARD: muncul 2 balok serentak (chord Jalur 1 + Jalur 4).
+  * Mode EASY: muncul 1 balok aksen spesial.
+
+Kelebihan:
++ Sangat terasa seperti bermain drum sungguhan.
++ Pola lagu cepat dihafal oleh otot jari karena posisi instrumen konsisten.
+
+Kekurangan:
+- Pada lagu bertempo lambat atau bagian lagu yang hanya memakai kick & snare,
+  Jalur 1 & 2 akan jauh lebih sering ditekan dibanding Jalur 3 & 4.
+
+
+### OPSI B-2 — Gaya Guitar Hero / Arcade Terstruktur (Flowing tapi Konsisten)
+Keempat jalur tetap aktif merata, tetapi jenis drum menentukan karakter pola:
+- Crash (pembuka bar/reff):
+  Memicu aksen kuat (chord 2 jalur atau balok dengan glow/warna khusus) dan
+  memulai pola baru dari sisi luar/pinggir.
+- Kick:
+  Dominan mengisi jalur sisi kiri (Jalur 1 - 2).
+- Snare:
+  Dominan mengisi jalur sisi kanan (Jalur 3 - 4).
+- Hi-hat / Fill:
+  Mengalir di antara jalur untuk menjaga aliran ritme dan variasi jari.
+
+Kelebihan:
++ Keempat tombol aktif seimbang sehingga gameplay arcade tetap seru.
++ Otak tetap merasakan sinkronisasi penuh dengan ketukan drum.
+
+Kekurangan:
+- Tidak se-literal simulator drum bagi pemain yang menghafal instrumen drum.
+
+
+4. CATATAN PERTIMBANGAN LANJUTAN
+--------------------------------
+- Intro / Bridge tanpa drum:
+  Apakah layar dibiarkan kosong menunggu drum pertama masuk (paling akurat),
+  atau diberi penanda visual / not melodi ringan pada bagian intro yang panjang?
+- Visual not balok khusus `crash`:
+  Ukuran sedikit lebih lebar atau efek ring/pulse ekstra agar pembuka bar
+  langsung terlihat mencolok.
+- Dukungan chord (2 tombol ditekan bersamaan):
+  Perlu penyesuaian di `input.js` / `touch.js` agar multi-hit di frame yang
+  sama (terutama Kick + Crash) dinilai adil dan nyaman di keyboard & layar sentuh.
