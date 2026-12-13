@@ -140,27 +140,28 @@ export const beatDetector = {
     if (this.decoding.has(url)) return this.decoding.get(url)
 
     const job = (async () => {
-      reportProgress(0.05, 'DOWNLOADING…')
-      const response = await fetch(url)
-      if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
-      const buffer = await response.arrayBuffer()
-      throwIfCancelled()
+      try {
+        reportProgress(0.05, 'DOWNLOADING…')
+        const response = await fetch(url)
+        if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
+        const buffer = await response.arrayBuffer()
+        throwIfCancelled()
 
-      reportProgress(0.3, 'DECODING AUDIO…')
-      const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext
-      const offline = new Ctx(1, 44100, 44100)
-      const audio = await offline.decodeAudioData(buffer)
-      throwIfCancelled()
-      this.decodeCache.set(url, audio)
-      reportProgress(0.45, 'ANALYSING…')
-      return audio
+        reportProgress(0.3, 'DECODING AUDIO…')
+        const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext
+        const offline = new Ctx(1, 44100, 44100)
+        const audio = await offline.decodeAudioData(buffer)
+        throwIfCancelled()
+        this.decodeCache.set(url, audio)
+        reportProgress(0.45, 'ANALYSING…')
+        return audio
+      } finally {
+        this.decoding.delete(url)
+      }
     })()
 
-    try {
-      return await job
-    } finally {
-      this.decoding.delete(url)
-    }
+    this.decoding.set(url, job)
+    return job
   },
 
   async detect(url) {
