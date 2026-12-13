@@ -76,8 +76,6 @@ export const CONFIG = {
   audioOffset: 0,
   audioOffsetLimit: 0.2,
 
-  graphicsQuality: 'auto',
-
   judge: {
     perfect: 0.055,
     good: 0.11,

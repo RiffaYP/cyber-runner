@@ -13,7 +13,6 @@ export const ui = {
 
   // Modifiers & Settings
   speedButtons: Array.from(document.querySelectorAll('[data-speed]')),
-  qualityButtons: Array.from(document.querySelectorAll('[data-quality]')),
   noFailButton: document.getElementById('mod-nofail'),
   mirrorButton: document.getElementById('mod-mirror'),
   offsetSlider: document.getElementById('offset-slider'),

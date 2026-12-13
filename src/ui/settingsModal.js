@@ -1,7 +1,6 @@
 import { CONFIG, MODIFIERS, SPEED_OPTIONS } from '../config.js'
 import { ui } from './dom.js'
 import { saveSettings } from '../storage.js'
-import { onResize } from '../render/scene.js'
 import { openCalibration } from './calibrationModal.js'
 import { setSfxVolume } from '../audio/sfx.js'
 import { audio } from '../audio/audioEngine.js'
@@ -22,14 +21,6 @@ export function setNoFail(on) {
 
 export function setMirror(on) {
   MODIFIERS.mirror = !!on
-  renderModifiers()
-  saveSettings()
-}
-
-const QUALITY_OPTIONS = ['auto', 'high', 'low']
-export function setQuality(quality) {
-  CONFIG.graphicsQuality = QUALITY_OPTIONS.includes(quality) ? quality : 'auto'
-  onResize()
   renderModifiers()
   saveSettings()
 }
@@ -62,10 +53,6 @@ export function renderModifiers() {
     ui.mirrorButton.setAttribute('aria-pressed', MODIFIERS.mirror ? 'true' : 'false')
     ui.mirrorButton.classList.toggle('is-on', MODIFIERS.mirror)
   }
-  for (const button of ui.qualityButtons) {
-    const active = button.dataset.quality === CONFIG.graphicsQuality
-    button.setAttribute('aria-checked', active ? 'true' : 'false')
-  }
 }
 
 export function initSettingsUI(game, songLibrary, beatDetector, prefetchFn) {
@@ -78,9 +65,6 @@ export function initSettingsUI(game, songLibrary, beatDetector, prefetchFn) {
   }
   if (ui.mirrorButton) {
     ui.mirrorButton.addEventListener('click', () => setMirror(!MODIFIERS.mirror))
-  }
-  for (const button of ui.qualityButtons) {
-    button.addEventListener('click', () => setQuality(button.dataset.quality))
   }
 
   // Audio latency calibration

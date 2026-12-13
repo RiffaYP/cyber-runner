@@ -10,10 +10,6 @@ export function targetPixelRatio() {
   return Math.min(window.devicePixelRatio, 2)
 }
 
-export function bloomEnabled() {
-  return true
-}
-
 export const renderer = new THREE.WebGLRenderer({
   antialias: true,
   powerPreference: 'high-performance',
@@ -87,7 +83,6 @@ export function onResize() {
   renderer.setSize(width, height)
   composer.setSize(width, height)
   bloomPass.setSize(width, height)
-  bloomPass.enabled = bloomEnabled()
 }
 
 export function applyOrientation() {

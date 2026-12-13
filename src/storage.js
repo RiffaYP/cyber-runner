@@ -82,7 +82,6 @@ export function saveSettings(extra = {}) {
     sfxVolume: CONFIG.sfxVolume,
     musicVolume: CONFIG.musicVolume,
     laneKeys: CONFIG.laneKeys,
-    graphicsQuality: CONFIG.graphicsQuality,
     ...extra,
   })
 }
@@ -112,9 +111,6 @@ export function loadSettings() {
   if (Array.isArray(settings.laneKeys) && settings.laneKeys.length === 4) {
     CONFIG.laneKeys = settings.laneKeys
   }
-
-  const q = settings.graphicsQuality
-  CONFIG.graphicsQuality = ['auto', 'high', 'low'].includes(q) ? q : 'auto'
 
   return settings
 }
