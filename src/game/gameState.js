@@ -146,7 +146,7 @@ export const game = {
       if (!MODIFIERS.noFail && this.missCount >= CONFIG.maxMisses) {
         this.updateHud()
         showJudgement('miss', 0)
-        this.gameOver()
+        this.gameOver(false)
         return
       }
     }
@@ -159,7 +159,7 @@ export const game = {
     this.addJudgement('miss', lane)
   },
 
-  gameOver() {
+  gameOver(completed = false) {
     if (!this.isPlaying) return
     this.isPlaying = false
     this.isPaused = false
@@ -173,6 +173,13 @@ export const game = {
 
     for (const note of obstacles) note.userData.fading = true
 
+    ui.gameOver.classList.toggle('is-cleared', completed)
+    if (ui.overTitle) {
+      ui.overTitle.textContent = completed ? 'TRACK CLEARED' : 'SIGNAL LOST'
+    }
+    if (ui.overReason) {
+      ui.overReason.textContent = completed ? 'SONG COMPLETE' : 'TOO MANY MISSED NOTES'
+    }
     ui.finalScore.textContent = String(this.score)
     ui.finalHits.textContent = String(this.hits)
     this.renderGameOverRecords()
@@ -180,7 +187,7 @@ export const game = {
     ui.pauseButton.classList.add('hidden')
     ui.pauseScreen.classList.add('hidden')
     ui.gameOver.classList.remove('hidden')
-    setShakeAmount(0.18)
+    if (!completed) setShakeAmount(0.18)
   },
 
   renderGameOverRecords() {
@@ -261,5 +268,5 @@ export const game = {
 }
 
 audio.onEnded = () => {
-  game.gameOver()
+  game.gameOver(true)
 }

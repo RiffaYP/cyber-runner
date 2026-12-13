@@ -32,6 +32,8 @@ export const ui = {
   retryButton: document.getElementById('song-retry'),
   previewButton: document.getElementById('preview-btn'),
   gameOver: document.getElementById('game-over'),
+  overTitle: document.getElementById('over-title'),
+  overReason: document.getElementById('over-reason'),
   finalScore: document.getElementById('final-score'),
   finalHits: document.getElementById('final-hits'),
   finalCombo: document.getElementById('final-combo'),

@@ -869,6 +869,19 @@ kbd {
   text-shadow: 0 0 22px rgba(255, 92, 157, 0.35);
 }
 
+#game-over.is-cleared {
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    rgba(10, 38, 42, 0.88) 0%,
+    rgba(5, 7, 13, 0.97) 66%
+  );
+}
+
+#game-over.is-cleared .over-title {
+  color: #4dff9e;
+  text-shadow: 0 0 22px rgba(77, 255, 158, 0.4);
+}
+
 .over-reason {
   font-size: clamp(0.54rem, 1.1vw, 0.72rem);
   letter-spacing: 0.3em;
