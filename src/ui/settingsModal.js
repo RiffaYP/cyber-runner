@@ -181,7 +181,7 @@ export function setDifficulty(mode, game, beatDetector, prefetchFn) {
   if (game.difficulty === next) return
   game.difficulty = next
   renderDifficulty(game, beatDetector)
-  saveSettings()
+  saveSettings({ difficulty: next })
   if (prefetchFn) prefetchFn()
 }
 

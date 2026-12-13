@@ -74,6 +74,11 @@ export const highScores = {
 }
 
 export function saveSettings(extra = {}) {
+  const existing = storage.read(STORAGE_KEY_SETTINGS, {})
+  const prevDifficulty =
+    existing && typeof existing === 'object' && !Array.isArray(existing)
+      ? existing.difficulty
+      : undefined
   storage.write(STORAGE_KEY_SETTINGS, {
     audioOffsetMs: Math.round(CONFIG.audioOffset * 1000),
     speed: MODIFIERS.speed,
@@ -82,6 +87,7 @@ export function saveSettings(extra = {}) {
     sfxVolume: CONFIG.sfxVolume,
     musicVolume: CONFIG.musicVolume,
     laneKeys: CONFIG.laneKeys,
+    difficulty: prevDifficulty ?? CONFIG.defaultDifficulty,
     ...extra,
   })
 }
