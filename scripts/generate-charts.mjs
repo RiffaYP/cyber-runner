@@ -55,16 +55,8 @@ for (const [songId, relPath] of Object.entries(BUNDLED_FILES)) {
   }
 
   const tempo = { beatInterval: analysis.beatInterval, offset: analysis.offset }
-  const easy = filterEventsForDifficulty(analysis.events, tempo, {
-    ...CONFIG.difficulties.easy,
-    minGapBeats: 0.65,
-    minStrength: 0.35,
-  })
-  const hard = filterEventsForDifficulty(analysis.events, tempo, {
-    ...CONFIG.difficulties.hard,
-    chartMinGap: 0.13,
-    minStrength: 0.25,
-  })
+  const easy = filterEventsForDifficulty(analysis.events, tempo, CONFIG.difficulties.easy)
+  const hard = filterEventsForDifficulty(analysis.events, tempo, CONFIG.difficulties.hard)
 
   const payload = {
     version: 1,

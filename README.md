@@ -112,15 +112,17 @@ berbeda lewat `filterEventsForDifficulty`:
 | | **EASY** | **HARD** |
 |---|---|---|
 | Instrumen drum | `kick`, `snare`, `crash` (`hat` dimatikan) | `kick`, `snare`, `crash`, `hat` |
-| Jarak minimum antar note | 260 ms, dan minimal 0.65 ketukan | 130 ms |
-| Ambang kekuatan (`minStrength`) | 0.35 (`crash` tetap 0.25) | 0.25 |
+| Jarak minimum antar note | 280 ms, dan minimal 0.65 ketukan | 140 ms, dan minimal 0.22 ketukan |
+| Ambang kekuatan (`minStrength`) | 0.42 (`crash` tetap 0.30) | 0.32 (`crash` tetap 0.30) |
 | Posisi waktu note | waktu pukulan drum asli (tanpa snap grid global) | waktu pukulan drum asli (tanpa snap grid global) |
-| Kepadatan aktual (lagu bawaan) | ~70–105 note/menit | ~250–290 note/menit |
-| Rasa | santai, fokus ketukan inti & simbal pembuka | padat, mengikuti semua pukulan drum termasuk hi-hat |
+| Kepadatan aktual (lagu bawaan) | ~60–110 note/menit | ~155–210 note/menit |
+| Rasa | santai, fokus ketukan inti & simbal pembuka | padat, mengikuti pukulan drum & hi-hat tanpa spam |
 
-Pada kedua mode, simbal **crash** pembuka diprioritaskan agar tidak tertimpa
-note pengisi yang berdekatan, dan waktu note tetap mengikuti posisi drum asli
-tanpa ditarik paksa ke satu grid BPM global.
+`filterEventsForDifficulty` memakai **strength-first NMS** (memilih pukulan
+terkuat lebih dulu dalam jendela `minGap`) sehingga transient lemah tidak pernah
+memblokir ketukan drum asli, simbal **crash** pembuka diprioritaskan, dan waktu
+note tetap mengikuti posisi drum asli tanpa ditarik paksa ke satu grid BPM
+global.
 
 ---
 

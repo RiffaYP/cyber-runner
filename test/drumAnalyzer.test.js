@@ -107,29 +107,30 @@ describe('analyzeDrumTrack (HPSS + multi-band spectral flux)', () => {
 describe('filterEventsForDifficulty', () => {
   const sampleEvents = [
     { t: 1.0, type: 'kick', s: 0.8 },
-    { t: 1.15, type: 'hat', s: 0.5 },
-    { t: 1.3, type: 'snare', s: 0.7 },
-    { t: 1.4, type: 'crash', s: 0.6 },
-    { t: 2.0, type: 'kick', s: 0.2 }, // weak transient
+    { t: 1.2, type: 'hat', s: 0.5 },
+    { t: 1.4, type: 'snare', s: 0.7 },
+    { t: 1.5, type: 'crash', s: 0.6 },
+    { t: 2.02, type: 'kick', s: 0.45 }, // weak early transient
+    { t: 2.22, type: 'snare', s: 0.95 }, // strong real beat right after
   ]
 
-  it('drops hats and weak hits on easy, and lets crash replace a close preceding hit', () => {
+  it('uses strength-first NMS so strong beats & crashes are not blocked by weak early transients', () => {
     const out = filterEventsForDifficulty(
       sampleEvents,
       { beatInterval: 0.5 },
-      { useHats: false, chartMinGap: 0.26, minGapBeats: 0.65, minStrength: 0.35 },
+      { useHats: false, chartMinGap: 0.28, minGapBeats: 0.65, minStrength: 0.42 },
     )
-    expect(out.notes.map((n) => n.type)).toEqual(['kick', 'crash'])
-    expect(out.times).toEqual([1.0, 1.4])
+    expect(out.notes.map((n) => n.type)).toEqual(['kick', 'crash', 'snare'])
+    expect(out.times).toEqual([1.0, 1.5, 2.22])
   })
 
-  it('keeps hats and denser hits on hard while preserving real onset times', () => {
+  it('keeps hats and denser hits on hard while prioritizing stronger beats', () => {
     const out = filterEventsForDifficulty(
       sampleEvents,
       { beatInterval: 0.5 },
-      { useHats: true, chartMinGap: 0.13, minGapBeats: 0, minStrength: 0.25 },
+      { useHats: true, chartMinGap: 0.14, minGapBeats: 0.22, minStrength: 0.32 },
     )
-    expect(out.notes.map((n) => n.type)).toEqual(['kick', 'hat', 'crash'])
-    expect(out.times).toEqual([1.0, 1.15, 1.4])
+    expect(out.notes.map((n) => n.type)).toEqual(['kick', 'hat', 'crash', 'kick', 'snare'])
+    expect(out.times).toEqual([1.0, 1.2, 1.5, 2.02, 2.22])
   })
 })

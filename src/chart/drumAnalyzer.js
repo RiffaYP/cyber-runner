@@ -154,8 +154,8 @@ function bandFluxMean(currBase, prevBase, percMag, b0, b1) {
   let sum = 0
   let count = 0
   for (let f = b0; f <= b1; f++) {
-    const c = Math.log(1 + 20 * percMag[currBase + f])
-    const p = Math.log(1 + 20 * percMag[prevBase + f])
+    const c = Math.log(1 + 6 * percMag[currBase + f])
+    const p = Math.log(1 + 6 * percMag[prevBase + f])
     const d = c - p
     if (d > 0) sum += d
     count++
@@ -287,6 +287,7 @@ export function analyzeDrumTrack(monoSamples, sampleRate, options = {}) {
   const im = new Float32Array(fftSize)
   const mag = new Float32Array(numFrames * numBins)
 
+  const magScale = 4 / fftSize
   for (let t = 0; t < numFrames; t++) {
     const center = t * hopSize
     const start = center - halfFft
@@ -298,7 +299,7 @@ export function analyzeDrumTrack(monoSamples, sampleRate, options = {}) {
     fftInPlace(re, im, fftSize, tables)
     const base = t * numBins
     for (let f = 0; f < numBins; f++) {
-      mag[base + f] = Math.hypot(re[f], im[f])
+      mag[base + f] = Math.hypot(re[f], im[f]) * magScale
     }
   }
   onProgress?.(0.25, 'ANALYSING SPECTRUM…')
@@ -332,15 +333,15 @@ export function analyzeDrumTrack(monoSamples, sampleRate, options = {}) {
   onProgress?.(0.6, 'SEPARATING DRUMS…')
 
   const hzToBin = (hz) => Math.max(1, Math.min(numBins - 1, Math.round((hz * fftSize) / sr)))
-  const kickLo = hzToBin(45)
-  const kickHi = hzToBin(150)
+  const kickLo = hzToBin(40)
+  const kickHi = hzToBin(115)
   const bodyLo = hzToBin(160)
-  const bodyHi = hzToBin(420)
-  const snapLo = hzToBin(1400)
-  const snapHi = hzToBin(4800)
-  const highLo = hzToBin(3200)
+  const bodyHi = hzToBin(380)
+  const snapLo = hzToBin(1800)
+  const snapHi = hzToBin(5500)
+  const highLo = hzToBin(3500)
   const highHi = hzToBin(10500)
-  const hatLo = hzToBin(6200)
+  const hatLo = hzToBin(6500)
   const hatHi = hzToBin(10500)
 
   const kickFlux = new Float32Array(numFrames)
@@ -370,7 +371,7 @@ export function analyzeDrumTrack(monoSamples, sampleRate, options = {}) {
     const kf = bandFluxMean(base, prev, percMag, kickLo, kickHi)
     const sb = bandFluxMean(base, prev, percMag, bodyLo, bodyHi)
     const ss = bandFluxMean(base, prev, percMag, snapLo, snapHi)
-    const sf = Math.sqrt(sb * ss) + 0.25 * ss
+    const sf = Math.sqrt(sb * ss)
     const cf = bandFluxMean(base, prev, percMag, highLo, highHi)
     const hf = bandFluxMean(base, prev, percMag, hatLo, hatHi)
 
@@ -384,14 +385,13 @@ export function analyzeDrumTrack(monoSamples, sampleRate, options = {}) {
 
   const tempo = estimateTempoFromFlux(totalPercFlux, hopSec)
 
-  const percRef = positivePercentile(framePercEnergy, 0.85, 1e-4)
-  const percGate = Math.max(0.03, percRef * 0.25)
+  const percRef = positivePercentile(framePercEnergy, 0.95, 1e-5)
+  const percGate = Math.max(1e-4, percRef * 0.2)
 
-  const pickPeaks = (flux, { floorRatio, minFluxFloor, localMult, minGapSec, localHalfWin = 26 }) => {
+  const pickPeaks = (flux, { floorRatio, localMult, minGapSec, localHalfWin = 28 }) => {
     const n = flux.length
-    const ref90 = positivePercentile(flux, 0.9, 1e-4)
-    const normRef = Math.max(1e-6, positivePercentile(flux, 0.96, 1e-4))
-    const globalFloor = Math.max(minFluxFloor, ref90 * floorRatio)
+    const normRef = Math.max(1e-6, percentile(flux, 0.992))
+    const globalFloor = normRef * floorRatio
 
     const prefix = new Float64Array(n + 1)
     for (let i = 0; i < n; i++) prefix[i + 1] = prefix[i] + flux[i]
@@ -401,12 +401,19 @@ export function analyzeDrumTrack(monoSamples, sampleRate, options = {}) {
       if (framePercEnergy[t] < percGate) continue
       const val = flux[t]
       if (val < globalFloor) continue
-      if (val <= flux[t - 1] || val < flux[t + 1]) continue
+      if (
+        val <= flux[t - 1] ||
+        val < flux[t + 1] ||
+        val < flux[t - 2] ||
+        val < flux[t + 2]
+      ) {
+        continue
+      }
 
       const lo = Math.max(0, t - localHalfWin)
       const hi = Math.min(n - 1, t + localHalfWin)
       const localMean = (prefix[hi + 1] - prefix[lo]) / (hi - lo + 1)
-      if (val < localMean * localMult) continue
+      if (val < localMean * localMult + normRef * 0.08) continue
 
       const y0 = flux[t - 1]
       const y1 = val
@@ -439,12 +446,12 @@ export function analyzeDrumTrack(monoSamples, sampleRate, options = {}) {
     return merged
   }
 
-  const kickHits = pickPeaks(kickFlux, { floorRatio: 0.3, minFluxFloor: 0.05, localMult: 1.65, minGapSec: 0.085 })
-  const snareHits = pickPeaks(snareFlux, { floorRatio: 0.32, minFluxFloor: 0.02, localMult: 1.75, minGapSec: 0.09 })
-  const highHits = pickPeaks(highFlux, { floorRatio: 0.35, minFluxFloor: 0.02, localMult: 1.65, minGapSec: 0.085 })
-  const hatHits = pickPeaks(hatFlux, { floorRatio: 0.32, minFluxFloor: 0.02, localMult: 1.6, minGapSec: 0.075 })
+  const kickHits = pickPeaks(kickFlux, { floorRatio: 0.26, localMult: 1.85, minGapSec: 0.11 })
+  const snareHits = pickPeaks(snareFlux, { floorRatio: 0.28, localMult: 1.95, minGapSec: 0.11 })
+  const highHits = pickPeaks(highFlux, { floorRatio: 0.35, localMult: 1.85, minGapSec: 0.1 })
+  const hatHits = pickPeaks(hatFlux, { floorRatio: 0.32, localMult: 1.85, minGapSec: 0.095 })
 
-  const highEnergyRef = Math.max(0.02, percentile(rawHighEnergy, 0.7))
+  const highEnergyRef = Math.max(1e-5, percentile(rawHighEnergy, 0.8))
   const crashHits = []
   for (const hit of highHits) {
     if (hit.s < 0.55) continue
@@ -457,8 +464,8 @@ export function analyzeDrumTrack(monoSamples, sampleRate, options = {}) {
     let postSum = 0
     let postCount = 0
     for (
-      let f = Math.min(numFrames - 1, hit.frame + 5);
-      f <= Math.min(numFrames - 1, hit.frame + 20);
+      let f = Math.min(numFrames - 1, hit.frame + 6);
+      f <= Math.min(numFrames - 1, hit.frame + 24);
       f++
     ) {
       postSum += rawHighEnergy[f]
@@ -467,9 +474,9 @@ export function analyzeDrumTrack(monoSamples, sampleRate, options = {}) {
     const preEnergy = preCount ? preSum / preCount : 0
     const postEnergy = postCount ? postSum / postCount : 0
 
-    if (postEnergy > preEnergy * 1.3 && postEnergy > highEnergyRef * 0.65) {
+    if (postEnergy > preEnergy * 1.45 && postEnergy > highEnergyRef * 0.85) {
       const last = crashHits[crashHits.length - 1]
-      if (last && hit.t - last.t < 0.45) {
+      if (last && hit.t - last.t < 1.2) {
         if (hit.s > last.s) {
           last.t = hit.t
           last.s = hit.s
@@ -535,39 +542,44 @@ export function filterEventsForDifficulty(events, tempo, preset = {}) {
   const minGapBeats = preset.minGapBeats ?? 0
   const beatInterval = tempo?.beatInterval > 0 ? tempo.beatInterval : 0.5
   const minGap = Math.max(baseMinGap, beatInterval * minGapBeats)
-  const minStrength = preset.minStrength ?? 0.25
-  const crashFloor = Math.min(0.25, minStrength)
+  const minStrength = preset.minStrength ?? 0.32
+  const crashFloor = Math.min(0.3, minStrength)
 
-  const notes = []
+  const candidates = []
   for (const ev of events || []) {
     if (!ev || typeof ev.t !== 'number') continue
     if (ev.type === 'hat' && !useHats) continue
 
+    const strength = ev.s ?? 1
     const floor = ev.type === 'crash' ? crashFloor : minStrength
-    if ((ev.s ?? 1) < floor) continue
+    if (strength < floor) continue
 
-    const last = notes[notes.length - 1]
-    if (last && ev.t - last.time < minGap) {
-      // Never let a weak filler note shadow an opening crash cymbal right after it
-      if (ev.type === 'crash' && last.type !== 'crash') {
-        last.time = ev.t
-        last.type = ev.type
-        last.strength = ev.s ?? 1
-      }
-      continue
-    }
-
-    notes.push({
-      time: ev.t,
-      type: ev.type,
-      strength: ev.s ?? 1,
-    })
+    const priority = strength + (ev.type === 'crash' ? 0.35 : 0)
+    candidates.push({ time: ev.t, type: ev.type, strength, priority })
   }
 
+  // Pick strongest hits first (NMS) so a weak transient never blocks a real drum beat
+  candidates.sort((a, b) => b.priority - a.priority || a.time - b.time)
+  const selected = []
+  for (const cand of candidates) {
+    let conflict = false
+    for (const kept of selected) {
+      if (Math.abs(cand.time - kept.time) < minGap) {
+        conflict = true
+        break
+      }
+    }
+    if (!conflict) {
+      selected.push({ time: cand.time, type: cand.type, strength: cand.strength })
+    }
+  }
+
+  selected.sort((a, b) => a.time - b.time)
+
   return {
-    times: notes.map((n) => n.time),
-    notes,
-    count: notes.length,
-    firstNoteTime: notes.length ? notes[0].time : 0,
+    times: selected.map((n) => n.time),
+    notes: selected,
+    count: selected.length,
+    firstNoteTime: selected.length ? selected[0].time : 0,
   }
 }

@@ -5,6 +5,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import { CONFIG } from '../src/config.js'
 import { analyzeDrumTrack, filterEventsForDifficulty } from '../src/chart/drumAnalyzer.js'
 
 let MPEGDecoder
@@ -15,10 +16,7 @@ try {
   process.exit(1)
 }
 
-const MODES = {
-  easy: { useHats: false, chartMinGap: 0.26, minGapBeats: 0.65, minStrength: 0.35 },
-  hard: { useHats: true, chartMinGap: 0.13, minGapBeats: 0, minStrength: 0.25 },
-}
+const MODES = CONFIG.difficulties
 
 const [file, modeArg = 'easy'] = process.argv.slice(2)
 if (!file) {
