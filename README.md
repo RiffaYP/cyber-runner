@@ -94,8 +94,12 @@ Combo menambah pengali skor. **10 MISS** mengakhiri permainan.
   per lagu & difficulty tersimpan di `localStorage`. Layar akhir membedakan
   **TRACK CLEARED** (lagu tamat) vs **SIGNAL LOST** (gagal karena 10 miss), dan
   mode fallback beat-grid tetap menghasilkan note jika dekode audio gagal.
-- **Mobile-friendly**: `100dvh` + safe-area (notch/home bar), zona sentuh besar,
-  dan modal yang tetap bisa di-scroll di layar landscape pendek.
+- **Mobile-friendly**: `100dvh` + safe-area (notch/home bar), zona sentuh
+  responsif (`--touch-zone-h`) dengan feedback visual (`active`/`hit`/`ok`/`miss`
+  + ripple multi-touch), tombol pause anti-tumpang-tindih, auto-pause saat layar
+  diputar ke portrait, unlock Web Audio pada sentuhan pertama (iOS), layout
+  kompak untuk layar landscape pendek (`max-height: 500px`), serta layar pause,
+  game-over, dan modal yang aman di-scroll (`safe center`).
 
 ---
 
