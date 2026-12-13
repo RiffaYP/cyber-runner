@@ -69,8 +69,8 @@ Combo menambah pengali skor. **10 MISS** mengakhiri permainan.
   `snare`, `crash` simbal, dan `hat` dari gitar/piano/vokal). Untuk lagu yang
   diunggah sendiri, pipeline HPSS + multi-band spectral flux yang sama berjalan
   otomatis di browser — mempertahankan waktu pukulan drum asli tanpa tertarik
-  paksa ke grid BPM global. (Catatan ide pengembangan jalur & konsep beat
-  tersimpan di [BEAT_CONCEPT.txt](BEAT_CONCEPT.txt).)
+  paksa ke grid BPM global. (Catatan ide pengembangan tersimpan di
+  [BEAT_CONCEPT.txt](BEAT_CONCEPT.txt) dan [POLISH_IDEAS.txt](POLISH_IDEAS.txt).)
 - **Sinkronisasi berbasis audio clock.** Posisi note dan penilaian timing
   dihitung dari `currentTime` elemen audio, sehingga tidak pernah melenceng.
 - **Bloom neon** (EffectComposer + UnrealBloomPass) dengan exposure rendah agar
@@ -131,6 +131,7 @@ global.
 ```
 cyber-runner/
 ├── BEAT_CONCEPT.txt      # Catatan visi beat & opsi pemetaan jalur (B-1 vs B-2)
+├── POLISH_IDEAS.txt      # Catatan ide polish HUD, Result Screen & Game Feel
 ├── index.html            # Overlay DOM (HUD, menu, pause, countdown)
 ├── vite.config.js        # Base path Pages + split chunk three.js
 ├── public/

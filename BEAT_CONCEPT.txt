@@ -30,16 +30,20 @@ a) Lagu Bawaan (public/songs/ -> public/charts/<id>.json)
 
 b) Lagu Upload Pemain (browser auto-detector)
    - Memakai engine analisis yang sama (`src/chart/drumAnalyzer.js`):
-     1. STFT + Median-Filter HPSS (Harmonic-Percussive Source Separation)
-        untuk membuang instrumen bernada (piano, gitar, vokal) dan menyisakan
-        komponen perkusif.
-     2. Multi-band log-compressed spectral flux:
-        - Kick      : 45-150 Hz
-        - Snare     : gabungan body (160-420 Hz) + snap (1400-4800 Hz)
-        - Crash     : 3200-10500 Hz + cek sustain tail setelah serangan
-        - Hi-hat    : 6200-10500 Hz
-     3. Drum-presence gate agar intro non-drum tetap bersih.
-     4. Filtering berdasarkan difficulty tanpa merusak waktu asli pukulan drum.
+     1. STFT ternormalisasi (`4 / fftSize`) + Median-Filter HPSS
+        (Harmonic-Percussive Source Separation) untuk membuang instrumen
+        bernada (piano, gitar, vokal) dan menyisakan komponen perkusif.
+     2. Multi-band log-compressed spectral flux (`log(1 + 6 * percMag)`):
+        - Kick      : 40-115 Hz
+        - Snare     : geometric mean body (160-380 Hz) x snap (1800-5500 Hz)
+        - Crash     : 3500-10500 Hz + cek sustain tail (> 1.45x pre-onset) &
+                      jarak minimal 1.2 detik
+        - Hi-hat    : 6500-10500 Hz
+     3. Ambang persentil puncak (99.2%), puncak lokal 5-frame, dan
+        drum-presence gate agar intro non-drum tetap bersih.
+     4. Filtering difficulty berbasis strength-first NMS (pukulan terkuat &
+        crash selalu menang dalam jendela minGap) tanpa merusak waktu asli
+        pukulan drum.
 
 
 3. PERTIMBANGAN MASA DEPAN: PEMETAAN 4 JALUR (B-1 vs B-2)
