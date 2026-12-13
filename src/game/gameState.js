@@ -82,8 +82,11 @@ export const game = {
       audio.prime(target.url)
 
       const mode = beatDetector.resolveMode(this.difficulty)
-      const beatPromise = beatDetector.detect(target.url)
-      const chartPromise = beatDetector.buildChart(target.url, { difficulty: mode })
+      const beatPromise = beatDetector.detect(target.url, { chartUrl: target.chartUrl })
+      const chartPromise = beatDetector.buildChart(target.url, {
+        difficulty: mode,
+        chartUrl: target.chartUrl,
+      })
 
       ui.startScreen.classList.add('hidden')
       ui.gameOver.classList.add('hidden')

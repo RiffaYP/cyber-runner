@@ -28,24 +28,28 @@ export const CONFIG = {
       title: "I Don't Love You",
       artist: 'My Chemical Romance',
       url: "/cyber-runner/songs/My%20Chemical%20Romance%20-%20I%20Don't%20Love%20You.mp3",
+      chartUrl: '/cyber-runner/charts/idontloveyou.json',
     },
     {
       id: 'dontlookbackinanger',
       title: "Don't Look Back In Anger",
       artist: 'Oasis',
       url: "/cyber-runner/songs/Oasis%20-%20Don't%20Look%20Back%20In%20Anger.mp3",
+      chartUrl: '/cyber-runner/charts/dontlookbackinanger.json',
     },
     {
       id: 'masterofpuppets',
       title: 'Master of Puppets',
       artist: 'Metallica',
       url: '/cyber-runner/songs/Metallica%20-%20Master%20of%20Puppets.mp3',
+      chartUrl: '/cyber-runner/charts/masterofpuppets.json',
     },
     {
       id: 'sofaraway',
       title: 'So Far Away',
       artist: 'Avenged Sevenfold',
       url: '/cyber-runner/songs/Avenged%20Sevenfold%20-%20So%20Far%20Away.mp3',
+      chartUrl: '/cyber-runner/charts/sofaraway.json',
     },
   ],
 
@@ -93,25 +97,21 @@ export const CONFIG = {
     easy: {
       label: 'EASY',
       useHats: false,
-      mergeWindow: 0.055,
+      mergeWindow: 0.045,
       chartMinGap: 0.26,
       // Space easy notes by at least this fraction of a beat, so fast dense
       // tracks (thrash) don't flood the chart. Effective gap = max(chartMinGap,
       // beat * minGapBeats).
-      minGapBeats: 0.7,
-      // Easy keeps only hits that sit close to the tempo grid, so the chart
-      // stays sparse and predictable for beginners.
-      dropOffGrid: true,
+      minGapBeats: 0.65,
+      minStrength: 0.35,
     },
     hard: {
       label: 'HARD',
       useHats: true,
-      mergeWindow: 0.055,
-      chartMinGap: 0.14,
+      mergeWindow: 0.045,
+      chartMinGap: 0.13,
       minGapBeats: 0,
-      // Hard follows every detected drum hit, even ones off the grid, so the
-      // notes land where the drummer actually played.
-      dropOffGrid: false,
+      minStrength: 0.25,
     },
   },
   defaultDifficulty: 'easy',

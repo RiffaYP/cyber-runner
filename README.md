@@ -63,17 +63,14 @@ Combo menambah pengali skor. **10 MISS** mengakhiri permainan.
 
 ## Fitur
 
-- **Chart otomatis dari drum asli.** Lagu di-decode, lalu onset kick/snare
-  dideteksi per pita frekuensi. Note dijadwalkan pada waktu pukulan drum
-  sesungguhnya, bukan pada grid BPM yang diasumsikan.
-- **Tempo & grid adaptif.** Tempo dicari langsung di rentang 60–200 BPM
-  (onset envelope + autokorelasi). Kandidat tempo tidak dipilih dari puncak
-  autokorelasi terkuat saja, tetapi dari yang **grid-nya paling pas** dengan
-  onset drum (mean-distance ternormalisasi), lalu diperhalus dengan interpolasi
-  parabola — supaya tempo rubato/human-feel tidak salah kunci ke double/half
-  time. Setiap hit lalu di-snap ke grid musik secara **konservatif**: hanya
-  digeser bila sudah dalam ~60 ms dari tick. Hit yang jauh dari grid tidak
-  ditarik paksa ke ketukan yang tidak ada.
+- **Chart drum hybrid (HPSS + Spectral Flux).** Lagu bawaan memakai chart
+  drum presisi yang sudah diproses sebelumnya (`public/charts/*.json` hasil
+  pemisahan *Harmonic-Percussive* / HPSS untuk memisahkan pukulan `kick`,
+  `snare`, `crash` simbal, dan `hat` dari gitar/piano/vokal). Untuk lagu yang
+  diunggah sendiri, pipeline HPSS + multi-band spectral flux yang sama berjalan
+  otomatis di browser — mempertahankan waktu pukulan drum asli tanpa tertarik
+  paksa ke grid BPM global. (Catatan ide pengembangan jalur & konsep beat
+  tersimpan di [BEAT_CONCEPT.txt](BEAT_CONCEPT.txt).)
 - **Sinkronisasi berbasis audio clock.** Posisi note dan penilaian timing
   dihitung dari `currentTime` elemen audio, sehingga tidak pernah melenceng.
 - **Bloom neon** (EffectComposer + UnrealBloomPass) dengan exposure rendah agar
@@ -123,6 +120,7 @@ cyber-runner/
 ├── index.html            # Overlay DOM (HUD, menu, pause, countdown)
 ├── vite.config.js        # Base path Pages + split chunk three.js
 ├── public/
+│   ├── charts/           # Precomputed drum chart JSON lagu bawaan
 │   ├── favicon.svg
 │   └── songs/            # File MP3 lagu (+ README.txt petunjuk)
 ├── src/
@@ -138,7 +136,8 @@ cyber-runner/
 │   │   ├── id3.js            # Parser tag MP3
 │   │   └── calibration.js    # LatencyCalibrator
 │   ├── chart/
-│   │   └── beatDetector.js   # Deteksi tempo (60–200 BPM), onset drum, snap grid, cache
+│   │   ├── drumAnalyzer.js   # STFT + HPSS + multi-band spectral flux + tempo
+│   │   └── beatDetector.js   # Loader chart hybrid (precomputed + live HPSS), cache
 │   ├── render/
 │   │   ├── scene.js          # Renderer, camera, bloom, resize
 │   │   ├── road.js           # Grid, rail, beam, garis hit
@@ -154,6 +153,7 @@ cyber-runner/
 │       ├── settingsModal.js  # Modifier/setting UI
 │       └── calibrationModal.js
 ├── scripts/
+│   ├── generate-charts.mjs   # Generator offline chart JSON (public/charts/*.json)
 │   ├── diagnose-mp3.mjs      # Diagnostik chart dari file MP3 langsung (Node)
 │   └── analyze-chart.mjs     # Diagnostik chart dari file WAV (Node)
 └── test/                     # Vitest (judgment, config, quantize, kalibrasi)
@@ -181,12 +181,13 @@ cyber-runner/
 ## Skrip
 
 ```bash
-npm run dev       # dev server
-npm run build     # build produksi
-npm run preview   # cek hasil build
-npm run test      # jalankan Vitest
-npm run lint      # ESLint
-npm run format    # Prettier
+npm run dev              # dev server
+npm run build            # build produksi
+npm run preview          # cek hasil build
+npm run test             # jalankan Vitest
+npm run lint             # ESLint
+npm run format           # Prettier
+npm run generate-charts  # regenerate public/charts/*.json dari MP3 bawaan
 ```
 
 ### Debug chart

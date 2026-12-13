@@ -7,6 +7,7 @@ export const rhythm = {
   beatInterval: 60 / CONFIG.bpm,
   offset: 0,
   times: [],
+  notes: [],
   cursor: 0,
   finished: false,
   useBeatGrid: false,
@@ -18,6 +19,7 @@ export const rhythm = {
 
   setChart(chart) {
     this.times = chart && chart.times ? chart.times : []
+    this.notes = chart && Array.isArray(chart.notes) ? chart.notes : []
     this.useBeatGrid = Boolean(chart?.fallback) || this.times.length === 0
   },
 
@@ -65,7 +67,8 @@ export const rhythm = {
     }
 
     while (this.cursor < this.times.length) {
-      const hitTime = this.times[this.cursor]
+      const idx = this.cursor
+      const hitTime = this.times[idx]
       const spawnAt = hitTime - travel
 
       if (audioTime < spawnAt) break
@@ -77,7 +80,7 @@ export const rhythm = {
 
       this.cursor += 1
       this.beatIndex += 1
-      onNote(this.beatIndex, hitTime)
+      onNote(this.beatIndex, hitTime, this.notes[idx] ?? null)
       emitted += 1
       if (emitted > 8) break
     }

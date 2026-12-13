@@ -31,6 +31,26 @@ describe('rhythmEngine', () => {
     expect(rhythm.finished).toBe(true)
   })
 
+  it('passes note metadata to onNote when chart.notes is provided', () => {
+    rhythm.setChart({
+      times: [4, 4.5],
+      notes: [
+        { time: 4, type: 'crash', strength: 0.92 },
+        { time: 4.5, type: 'snare', strength: 0.8 },
+      ],
+    })
+    rhythm.reset()
+
+    const emitted = []
+    rhythm.update(4.5 - travel + 0.01, (idx, t, meta) =>
+      emitted.push({ idx, t, meta }),
+    )
+    expect(emitted).toEqual([
+      { idx: 1, t: 4, meta: { time: 4, type: 'crash', strength: 0.92 } },
+      { idx: 2, t: 4.5, meta: { time: 4.5, type: 'snare', strength: 0.8 } },
+    ])
+  })
+
   it('generates strictly positive beat-grid notes when drum chart falls back', () => {
     rhythm.configure({ beatInterval: 0.5, offset: 0 })
     rhythm.setChart({ times: [], fallback: true })

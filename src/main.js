@@ -98,9 +98,9 @@ function prefetchSelectedSong() {
   const song = songLibrary.selected
   if (!song || game.isPlaying || song.available === false) return
   const mode = beatDetector.resolveMode(game.difficulty)
-  beatDetector.detect(song.url).catch(() => {})
+  beatDetector.detect(song.url, { chartUrl: song.chartUrl }).catch(() => {})
   beatDetector
-    .buildChart(song.url, { difficulty: mode })
+    .buildChart(song.url, { difficulty: mode, chartUrl: song.chartUrl })
     .then((chart) => {
       if (chart && chart.fallback && !game.isPlaying) {
         ui.retryButton?.classList.remove('hidden')
@@ -128,6 +128,9 @@ async function retrySelectedSong() {
 
   beatDetector.decodeCache.delete(song.url)
   beatDetector.decoding.delete(song.url)
+  beatDetector.analysisCache.delete(song.url)
+  beatDetector.analysingLive.delete(song.url)
+  if (song.chartUrl) beatDetector.precomputedCache.delete(song.chartUrl)
   beatDetector.chartCache.clear()
   beatDetector.chartBuilding.clear()
   beatDetector.beatCache.delete(song.url)
@@ -138,7 +141,10 @@ async function retrySelectedSong() {
 
   try {
     const mode = beatDetector.resolveMode(game.difficulty)
-    const chart = await beatDetector.buildChart(song.url, { difficulty: mode })
+    const chart = await beatDetector.buildChart(song.url, {
+      difficulty: mode,
+      chartUrl: song.chartUrl,
+    })
     hideAnalysis()
 
     if (chart.fallback) {

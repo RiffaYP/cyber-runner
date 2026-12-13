@@ -16,6 +16,7 @@ export const songLibrary = {
       .map((song) => ({
         ...song,
         url: CONFIG.resolveAssetUrl(song.url),
+        chartUrl: song.chartUrl ? CONFIG.resolveAssetUrl(song.chartUrl) : null,
         source: 'bundled',
         available: null,
       }))
