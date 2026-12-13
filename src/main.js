@@ -36,6 +36,7 @@ import {
 import {
   obstacles,
   obstacleManager,
+  repositionObstacles,
   timeToHit,
   resolveMisses,
 } from './render/obstacles.js'
@@ -52,7 +53,10 @@ import {
 } from './ui/settingsModal.js'
 
 document.getElementById('app').appendChild(renderer.domElement)
-registerGeometryUpdate(updateLaneGeometry)
+registerGeometryUpdate(() => {
+  updateLaneGeometry()
+  repositionObstacles()
+})
 
 // Wire progress callbacks
 analysisJob.onProgress = (fraction, label) => {

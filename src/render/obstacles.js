@@ -139,6 +139,12 @@ export const obstacleManager = {
   },
 }
 
+export function repositionObstacles() {
+  for (const note of obstacles) {
+    note.position.x = laneCenter(note.userData.lane)
+  }
+}
+
 export const MISS_Z = CONFIG.hitLineZ + CONFIG.missZThreshold
 
 export function timeToHit(note) {

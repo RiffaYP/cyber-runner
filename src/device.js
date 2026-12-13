@@ -3,16 +3,29 @@
 const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
 
 export const isIOS =
-  /iPad|iPhone|iPod/.test(ua) || (ua.includes('Mac') && 'ontouchend' in document)
+  /iPad|iPhone|iPod/.test(ua) ||
+  (ua.includes('Mac') &&
+    typeof document !== 'undefined' &&
+    'ontouchend' in document)
 
 export const isAndroid = /Android/i.test(ua)
 
-export const isMobile =
-  isIOS ||
-  isAndroid ||
-  ('ontouchstart' in window && window.matchMedia('(pointer: coarse)').matches) ||
-  window.innerWidth < 768
+const hasTouch =
+  typeof window !== 'undefined' &&
+  ('ontouchstart' in window ||
+    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0))
+
+const isCoarsePointer =
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(pointer: coarse)').matches
+
+export const isMobile = isIOS || isAndroid || (hasTouch && isCoarsePointer)
 
 export function prefersLandscape() {
-  return window.matchMedia('(pointer: coarse)').matches
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches
+  )
 }
