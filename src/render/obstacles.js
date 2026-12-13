@@ -3,7 +3,6 @@ import { CONFIG, COLORS, activeNoteSpeed } from '../config.js'
 import { scene } from './scene.js'
 import { laneCenter } from './road.js'
 import { audio } from '../audio/audioEngine.js'
-import { playHit } from '../audio/sfx.js'
 import { flashLaneKey } from '../ui/dom.js'
 
 export const obstacles = []
@@ -193,7 +192,6 @@ export function resolveMisses(game) {
 
     const lane = note.userData.lane
     removeObstacle(note)
-    playHit('miss')
     game.addMiss(lane)
     flashLaneKey(lane, 'miss')
 
