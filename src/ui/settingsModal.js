@@ -78,6 +78,7 @@ export function initSettingsUI(game, songLibrary, beatDetector, prefetchFn) {
       setAudioOffset(0)
     })
   }
+  setAudioOffset(CONFIG.audioOffset, false)
 
   // Calibration wizard button
   const calibBtn = document.getElementById('calib-open-btn')
@@ -154,6 +155,7 @@ export function initSettingsUI(game, songLibrary, beatDetector, prefetchFn) {
     })
   }
   renderDifficulty(game, beatDetector)
+  renderModifiers()
 }
 
 export function updateKeyLabels() {
