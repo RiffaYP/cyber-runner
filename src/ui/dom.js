@@ -64,24 +64,38 @@ export const ui = {
   },
 }
 
-export const laneKeyEls = Array.from(document.querySelectorAll('.lane-key'))
+export const laneKeyEls = Array.from(document.querySelectorAll('#lane-keys .lane-key'))
+const laneKeyGroups = Array.from({ length: CONFIG.laneCount }, (_, lane) =>
+  Array.from(
+    document.querySelectorAll(
+      `#lane-keys .lane-key[data-lane="${lane}"], #touch-zones .touch-zone[data-lane="${lane}"] .lane-key`,
+    ),
+  ),
+)
+const laneFlashTimers = new Array(CONFIG.laneCount).fill(0)
 
 export function setLaneKeyActive(lane, active) {
-  const el = laneKeyEls[lane]
-  if (el) el.classList.toggle('active', active)
+  const els = laneKeyGroups[lane]
+  if (!els) return
+  for (const el of els) el.classList.toggle('active', active)
 }
 
 export function flashLaneKey(lane, kind) {
-  const el = laneKeyEls[lane]
-  if (!el) return
+  const els = laneKeyGroups[lane]
+  if (!els || !els.length) return
 
   const cls = kind === 'miss' ? 'miss' : kind === 'ok' ? 'ok' : 'hit'
-  el.classList.remove('hit', 'miss', 'ok')
-  void el.offsetWidth
-  el.classList.add(cls)
+  for (const el of els) {
+    el.classList.remove('hit', 'miss', 'ok')
+    void el.offsetWidth
+    el.classList.add(cls)
+  }
 
+  clearTimeout(laneFlashTimers[lane])
   const timeout = kind === 'hit' ? 130 : kind === 'ok' ? 180 : 340
-  setTimeout(() => el.classList.remove(cls), timeout)
+  laneFlashTimers[lane] = setTimeout(() => {
+    for (const el of els) el.classList.remove(cls)
+  }, timeout)
 }
 
 const JUDGEMENT_LABEL = {

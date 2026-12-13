@@ -86,7 +86,7 @@ export function onResize() {
 }
 
 export function applyOrientation() {
-  if (!isMobile) return
+  if (!isMobile) return false
 
   const portrait = window.innerHeight > window.innerWidth
   ui.rotateOverlay?.classList.toggle('hidden', !portrait)
@@ -94,4 +94,6 @@ export function applyOrientation() {
   if (prefersLandscape() && screen.orientation && screen.orientation.lock) {
     screen.orientation.lock('landscape').catch(() => {})
   }
+
+  return portrait
 }

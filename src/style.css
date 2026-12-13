@@ -1229,6 +1229,10 @@ kbd {
 
 /* Prevent rubber-banding / double-tap zoom over the canvas + touch zones only.
    NOT on #ui or body — that would block scrolling on the start screen. */
+body.is-touch {
+  --touch-zone-h: clamp(130px, 34dvh, 240px);
+}
+
 body.is-touch #app,
 body.is-touch #touch-zones {
   touch-action: none;
@@ -1242,9 +1246,7 @@ body.is-touch #touch-zones {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 38vh;
-  min-height: 160px;
-  max-height: 280px;
+  height: calc(var(--touch-zone-h) + env(safe-area-inset-bottom));
   /* Keep tap targets clear of the iOS home bar / Android gesture bar. */
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
@@ -1362,6 +1364,24 @@ body.is-paused #touch-zones {
   transform: translateY(2px) scale(0.97);
 }
 
+.touch-zone[data-lane] .lane-key.hit {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #fff;
+  color: #06121a;
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.8);
+}
+
+.touch-zone[data-lane] .lane-key.ok {
+  background: rgba(255, 196, 67, 0.5);
+  border-color: var(--lane-2);
+  color: #fff;
+  box-shadow: 0 0 18px rgba(255, 196, 67, 0.55);
+}
+
+.touch-zone[data-lane] .lane-key.miss {
+  animation: key-miss 0.32s ease-out;
+}
+
 /* Hide the floating lane-keys on mobile since they're now in touch zones */
 body.is-touch #lane-keys {
   display: none;
@@ -1378,8 +1398,9 @@ body.is-touch .key-guide {
 
 /* Mobile pause button repositioned above the touch zones, clear of the notch */
 body.is-touch #pause-btn {
+  z-index: 30;
   top: auto;
-  bottom: calc(38vh + 0.8rem + env(safe-area-inset-bottom));
+  bottom: calc(var(--touch-zone-h) + 0.8rem + env(safe-area-inset-bottom));
   right: calc(1rem + env(safe-area-inset-right));
 }
 

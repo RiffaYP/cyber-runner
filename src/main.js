@@ -284,26 +284,37 @@ function tick(timestamp) {
   requestAnimationFrame(tick)
 }
 
+function syncOrientation() {
+  const portrait = applyOrientation()
+  if (portrait && game.isPlaying && !game.isPaused) {
+    game.pause()
+  }
+}
+
 function init() {
   input.init(game)
+  window.addEventListener('pointerdown', () => unlockSfx(), {
+    once: true,
+    passive: true,
+  })
   window.addEventListener('resize', () => {
     onResize()
-    applyOrientation()
+    syncOrientation()
   })
-  window.addEventListener('orientationchange', applyOrientation)
+  window.addEventListener('orientationchange', syncOrientation)
   onResize()
-  applyOrientation()
+  syncOrientation()
 
   if (isMobile) {
     document.body.classList.add('is-touch')
     ui.touchZones?.classList.remove('hidden')
     initTouch(ui.touchZones, {
       pressLane: (lane) => input.pressLane(lane),
+      releaseLane: (lane) => input.releaseLane(lane),
       isPlaying: () => game.isPlaying && !game.isStarting,
       isPaused: () => game.isPaused,
+      onGesture: () => unlockSfx(),
     })
-    // Touch zones are the first user gesture on mobile; unlock SFX AudioContext
-    unlockSfx()
   }
 
   songLibrary.init()
