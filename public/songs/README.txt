@@ -5,12 +5,22 @@ CARA MENAMBAH LAGU
 
 2. Buka src/config.js, cari "songs", lalu tambahkan satu entri:
 
-   { id: 'nama-unik', title: 'Judul Lagu', artist: 'Nama Artis', url: '/cyber-runner/songs/nama-file.mp3' },
+   {
+     id: 'nama-unik',
+     title: 'Judul Lagu',
+     artist: 'Nama Artis',
+     url: '/cyber-runner/songs/nama-file.mp3',
+     chartUrl: '/cyber-runner/charts/nama-unik.json', // opsional (precomputed)
+   }
 
    Contoh:
-   { id: 'midnight', title: 'Midnight Run', artist: 'Someone', url: '/cyber-runner/songs/midnight-run.mp3' },
+   { id: 'midnight', title: 'Midnight Run', artist: 'Someone', url: '/cyber-runner/songs/midnight-run.mp3' }
 
-3. Simpan. Lagu akan otomatis muncul di daftar (urut abjad berdasarkan title).
+3. (Opsional) Untuk precomputed chart agar loading lagu bawaan instan tanpa
+   decode MP3 di browser: daftarkan path file di scripts/generate-charts.mjs
+   lalu jalankan `npm run generate-charts` untuk membuat public/charts/<id>.json.
+
+4. Simpan. Lagu akan otomatis muncul di daftar (urut abjad berdasarkan title).
 
 CATATAN PENTING
 ---------------
@@ -22,16 +32,14 @@ CATATAN PENTING
 - Ukuran 1 lagu sebaiknya di bawah 10 MB. Semakin besar file, semakin lama
   proses analisis drum saat pertama kali dimainkan.
 
-UKURAN & WAKTU ANALISIS
------------------------
-Game membaca lagu untuk mendeteksi pukulan drum. Perkiraan waktu analisis:
-
-  ~3 MB   -> ~1 detik
-  ~10 MB  -> ~3 detik
-  ~20 MB  -> ~6 detik
-
-Analisis hanya terjadi SEKALI per lagu (hasilnya disimpan di memori), jadi
-percobaan berikutnya langsung mulai.
+UKURAN & WAKTU ANALISIS (HYBRID)
+--------------------------------
+- Lagu bawaan dengan `chartUrl` (public/charts/*.json): dimuat instan tanpa
+  proses decode/analisis MP3 di browser.
+- Lagu tanpa `chartUrl` atau lagu upload pemain: dianalisis otomatis di browser
+  memakai engine HPSS + spectral flux (`src/chart/drumAnalyzer.js`). Proses ini
+  hanya berjalan SEKALI per lagu (hasilnya disimpan di memori sesi berjalan),
+  sehingga percobaan berikutnya langsung mulai.
 
 LAGU YANG COCOK
 ---------------

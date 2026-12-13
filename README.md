@@ -89,6 +89,11 @@ Combo menambah pengali skor. **10 MISS** mengakhiri permainan.
   Bluetooth.
 - **Volume terpisah** untuk SFX dan musik.
 - **Preset keybind** `1 2 3 4` atau `D F J K`, plus dukungan **gamepad**.
+- **Pengaturan tersimpan & layar akhir adaptif.** Difficulty, modifier
+  (`SPEED`, `NO-FAIL`, `MIRROR`), audio offset, volume, keybind, dan high score
+  per lagu & difficulty tersimpan di `localStorage`. Layar akhir membedakan
+  **TRACK CLEARED** (lagu tamat) vs **SIGNAL LOST** (gagal karena 10 miss), dan
+  mode fallback beat-grid tetap menghasilkan note jika dekode audio gagal.
 - **Mobile-friendly**: `100dvh` + safe-area (notch/home bar), zona sentuh besar,
   dan modal yang tetap bisa di-scroll di layar landscape pendek.
 
@@ -96,20 +101,22 @@ Combo menambah pengali skor. **10 MISS** mengakhiri permainan.
 
 ## Tingkat Kesulitan
 
-Dipilih di pengaturan sebelum mulai. Keduanya memakai deteksi drum yang sama,
-tetapi menyusun chart berbeda:
+Dipilih di pengaturan sebelum mulai (tersimpan otomatis). Keduanya memakai
+hasil deteksi HPSS yang sama (`kick`, `snare`, `crash`, `hat`), lalu disaring
+berbeda lewat `filterEventsForDifficulty`:
 
 | | **EASY** | **HARD** |
 |---|---|---|
-| Hi-hat | tidak dipakai | dipakai |
-| Jarak minimum antar note | 260 ms, dan minimal 0.7 ketukan (lagu cepat jadi lebih renggang) | 140 ms |
-| Hit jauh dari grid | dibuang (chart rapi & jarang) | dipertahankan di posisi drum asli |
-| Kepadatan | ~50–100 note/menit | ~190–240 note/menit |
-| Rasa | mudah, note sedikit | padat, mengikuti semua pukulan drum |
+| Instrumen drum | `kick`, `snare`, `crash` (`hat` dimatikan) | `kick`, `snare`, `crash`, `hat` |
+| Jarak minimum antar note | 260 ms, dan minimal 0.65 ketukan | 130 ms |
+| Ambang kekuatan (`minStrength`) | 0.35 (`crash` tetap 0.25) | 0.25 |
+| Posisi waktu note | waktu pukulan drum asli (tanpa snap grid global) | waktu pukulan drum asli (tanpa snap grid global) |
+| Kepadatan aktual (lagu bawaan) | ~70–105 note/menit | ~250–290 note/menit |
+| Rasa | santai, fokus ketukan inti & simbal pembuka | padat, mengikuti semua pukulan drum termasuk hi-hat |
 
-Pada **HARD**, note mengikuti posisi drum sebenarnya (drift ~4–10 ms), termasuk
-pukulan yang jatuh di antara ketukan. Pada **EASY**, hanya ketukan yang pas grid
-yang dipakai supaya pola mudah ditebak.
+Pada kedua mode, simbal **crash** pembuka diprioritaskan agar tidak tertimpa
+note pengisi yang berdekatan, dan waktu note tetap mengikuti posisi drum asli
+tanpa ditarik paksa ke satu grid BPM global.
 
 ---
 
@@ -117,6 +124,7 @@ yang dipakai supaya pola mudah ditebak.
 
 ```
 cyber-runner/
+├── BEAT_CONCEPT.txt      # Catatan visi beat & opsi pemetaan jalur (B-1 vs B-2)
 ├── index.html            # Overlay DOM (HUD, menu, pause, countdown)
 ├── vite.config.js        # Base path Pages + split chunk three.js
 ├── public/
@@ -156,7 +164,7 @@ cyber-runner/
 │   ├── generate-charts.mjs   # Generator offline chart JSON (public/charts/*.json)
 │   ├── diagnose-mp3.mjs      # Diagnostik chart dari file MP3 langsung (Node)
 │   └── analyze-chart.mjs     # Diagnostik chart dari file WAV (Node)
-└── test/                     # Vitest (judgment, config, quantize, kalibrasi)
+└── test/                     # Vitest (judgment, config, storage, tempo, quantize, kalibrasi, rhythmEngine, drumAnalyzer)
 ```
 
 ### Menambah Lagu
@@ -165,8 +173,20 @@ cyber-runner/
 2. Tambahkan entri di `CONFIG.songs` pada `src/config.js`:
 
 ```js
-{ id: 'id-unik', title: 'Judul', artist: 'Artis', url: '/cyber-runner/songs/nama-file.mp3' },
+{
+  id: 'id-unik',
+  title: 'Judul',
+  artist: 'Artis',
+  url: '/cyber-runner/songs/nama-file.mp3',
+  chartUrl: '/cyber-runner/charts/id-unik.json', // opsional (precomputed chart)
+},
 ```
+
+3. *(Opsional tapi disarankan untuk loading instan)* Daftarkan mapping file MP3
+   di `scripts/generate-charts.mjs`, lalu jalankan `npm run generate-charts`
+   untuk membuat `public/charts/id-unik.json`. Jika `chartUrl` tidak diisi atau
+   gagal dimuat, game otomatis menganalisis lagu langsung di browser memakai
+   pipeline HPSS.
 
 > **Penting:** nama file di `url` harus **persis** sama dengan nama file di
 > disk — termasuk spasi dan apostrof. Gunakan apostrof ASCII (`'`), bukan
@@ -192,19 +212,19 @@ npm run generate-charts  # regenerate public/charts/*.json dari MP3 bawaan
 
 ### Debug chart
 
-`scripts/diagnose-mp3.mjs` menjalankan pipeline chart lengkap (band split,
-onset, tempo, snap) di Node terhadap **file MP3 langsung** (dekode murni JS via
-`mpg123-decoder`), tanpa ffmpeg. Output: kandidat tempo + skor grid-fit, tempo
-terpilih, jumlah kick/snare/hat, kepadatan note, dan **drift note terhadap drum
-asli** (mean, jumlah note >50 ms / >100 ms dari pukulan drum terdekat) — metrik
-yang menunjukkan apakah note benar-benar "menempel" ke drum.
+`scripts/diagnose-mp3.mjs` menjalankan pipeline **HPSS + multi-band spectral flux**
+(`src/chart/drumAnalyzer.js`) di Node terhadap **file MP3 langsung** (dekode
+murni JS via `mpg123-decoder`), tanpa ffmpeg. Output: tempo terdeteksi (BPM,
+beat interval, offset), jumlah event mentah (`kick`, `snare`, `crash`, `hat`),
+kepadatan chart setelah filter (`easy`/`hard`), timestamp note pertama, serta
+daftar 20 note awal lengkap dengan jenis drum dan kekuatannya.
 
 ```bash
 node scripts/diagnose-mp3.mjs "public/songs/lagu.mp3" easy   # atau: hard
 ```
 
-Versi lama `scripts/analyze-chart.mjs` tetap ada untuk file **WAV 16-bit mono**
-(konversi dulu dengan ffmpeg):
+Skrip lama `scripts/analyze-chart.mjs` (pipeline biquad/quantize terdahulu) tetap
+disimpan untuk file **WAV 16-bit mono** (konversi dulu dengan ffmpeg):
 
 ```bash
 ffmpeg -i lagu.mp3 -ac 1 -ar 44100 lagu.wav

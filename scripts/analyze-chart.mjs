@@ -1,13 +1,10 @@
-// Diagnostic runner for the drum chart pipeline. Runs in Node against a real
-// MP3 using the same band/detect/quantize logic as src/chart/beatDetector.js,
-// so chart problems (false hits, missed hits, off-grid notes) can be inspected
-// without a browser.
+// Legacy diagnostic runner for the older biquad/quantize WAV pipeline.
+// For the current HPSS + multi-band spectral-flux pipeline used in production,
+// prefer `scripts/diagnose-mp3.mjs` directly on MP3 files.
 //
-//   node scripts/analyze-chart.mjs "public/songs/Avenged Sevenfold - So Far Away.mp3" easy
-//
-// Requires: nothing beyond Node (uses a WAV-free decode via a tiny mp3 decoder
-// is not available), so this script expects a PCM WAV path instead. Convert
-// once with: ffmpeg -i in.mp3 -ac 1 -ar 44100 out.wav
+// Expects a 16-bit PCM mono WAV path. Convert once with:
+//   ffmpeg -i in.mp3 -ac 1 -ar 44100 out.wav
+//   node scripts/analyze-chart.mjs out.wav easy
 
 import fs from 'node:fs'
 
