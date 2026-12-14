@@ -51,13 +51,24 @@ export const audio = {
 
   async prime(url) {
     const el = this.ensure(url)
+    const prevMuted = el.muted
+    el.muted = true
     el.currentTime = 0
     try {
       await el.play()
     } catch {
+      el.muted = prevMuted
       console.warn('[cyber-runner] Audio could not be unlocked.')
-      return
+      return false
     }
+    el.pause()
+    el.currentTime = 0
+    el.muted = prevMuted
+    return true
+  },
+
+  seekZero(url) {
+    const el = this.ensure(url)
     el.pause()
     el.currentTime = 0
   },
@@ -74,11 +85,22 @@ export const audio = {
     if (this.el) this.el.pause()
   },
 
-  resume() {
-    if (!this.el) return
-    this.el.play().catch(() => {
+  async resume() {
+    if (!this.el) return false
+    try {
+      await this.el.play()
+      return true
+    } catch {
       console.warn('[cyber-runner] Could not resume audio.')
-    })
+      return false
+    }
+  },
+
+  isEnded() {
+    if (!this.el) return false
+    if (this.el.ended) return true
+    const dur = this.el.duration
+    return Number.isFinite(dur) && dur > 0 && this.el.currentTime >= dur - 0.08
   },
 
   getTime() {

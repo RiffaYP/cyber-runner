@@ -183,10 +183,12 @@ function goToMainMenu() {
   game.isPlaying = false
   game.isPaused = false
   document.body.classList.remove('is-playing')
+  document.body.classList.remove('is-paused')
   rhythm.stop()
   audio.pause()
   obstacleManager.clear()
   input.releaseAll()
+  game.touchRef?.reset()
   hideAnalysis()
   ui.retryButton?.classList.add('hidden')
   if (game.currentSong) songLibrary.selected = game.currentSong
@@ -264,10 +266,21 @@ function tick(timestamp) {
   updatePulses(sceneDt)
 
   if (game.isPlaying && !game.isPaused) {
-    const audioTime = audio.getTime()
-    rhythm.update(audioTime, onBeat)
-    obstacleManager.update(dt)
-    resolveMisses(game)
+    if (
+      audio.isEnded() ||
+      (rhythm.finished &&
+        obstacles.length === 0 &&
+        audio.el &&
+        audio.el.paused &&
+        audio.el.currentTime > 0)
+    ) {
+      game.gameOver(true)
+    } else {
+      const audioTime = audio.getTime()
+      rhythm.update(audioTime, onBeat)
+      obstacleManager.update(dt)
+      resolveMisses(game)
+    }
   } else if (!game.isPaused && obstacles.length > 0) {
     obstacleManager.update(dt)
   }

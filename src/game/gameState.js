@@ -1,4 +1,5 @@
 import { CONFIG, MODIFIERS } from '../config.js'
+import { isMobile } from '../device.js'
 import { ui, clearJudgement, showJudgement, runCountdown } from '../ui/dom.js'
 import { highScores } from '../storage.js'
 import { rhythm } from './rhythmEngine.js'
@@ -34,6 +35,7 @@ export const game = {
   difficulty: CONFIG.defaultDifficulty,
   _popTimer: null,
   inputRef: null,
+  touchRef: null,
   songLibraryRef: null,
   laneMapper: createLaneMapper(),
 
@@ -43,6 +45,8 @@ export const game = {
     rhythm.reset()
     this.laneMapper.reset()
     if (this.inputRef) this.inputRef.reset()
+    this.touchRef?.reset()
+    document.body.classList.remove('is-paused')
     ui.hideStartScreen()
 
     this.score = 0
@@ -81,8 +85,10 @@ export const game = {
       rhythm.stop()
       obstacleManager.clear()
       if (this.inputRef) this.inputRef.releaseAll()
+      this.touchRef?.reset()
+      document.body.classList.remove('is-paused')
 
-      audio.prime(target.url)
+      const primePromise = audio.prime(target.url)
 
       const mode = beatDetector.resolveMode(this.difficulty)
       const beatPromise = beatDetector.detect(target.url, { chartUrl: target.chartUrl })
@@ -91,27 +97,45 @@ export const game = {
         chartUrl: target.chartUrl,
       })
 
+      const [, beat, chart] = await Promise.all([
+        primePromise,
+        beatPromise,
+        chartPromise,
+      ])
+
       ui.startScreen.classList.add('hidden')
       ui.gameOver.classList.add('hidden')
       ui.pauseScreen.classList.add('hidden')
       ui.hud.classList.remove('hidden')
       ui.laneKeys.classList.remove('hidden')
       document.body.classList.add('is-playing')
+      document.body.classList.remove('is-paused')
 
-      rhythm.configure(await beatPromise)
-      rhythm.setChart(await chartPromise)
+      rhythm.configure(beat)
+      rhythm.setChart(chart)
 
       this.reset()
 
-      audio.startFromBeginning(target.url)
-      audio.pause()
+      audio.seekZero(target.url)
 
       await runCountdown()
 
       rhythm.reset()
       this.isPlaying = true
+
+      const hiddenOrPortrait =
+        (typeof document !== 'undefined' && document.hidden) ||
+        (isMobile && window.innerHeight > window.innerWidth)
+      if (hiddenOrPortrait) {
+        this.pause()
+        return
+      }
+
       ui.pauseButton.classList.remove('hidden')
-      audio.resume()
+      const started = await audio.resume()
+      if (!started && this.isPlaying) {
+        this.pause()
+      }
     } finally {
       this.isStarting = false
     }
@@ -170,12 +194,14 @@ export const game = {
     this.isPlaying = false
     this.isPaused = false
     document.body.classList.remove('is-playing')
+    document.body.classList.remove('is-paused')
     ui.countdown.classList.add('hidden')
     if (this.songLibraryRef) this.songLibraryRef.stopPreview()
 
     rhythm.stop()
     audio.pause()
     if (this.inputRef) this.inputRef.releaseAll()
+    this.touchRef?.reset()
 
     for (const note of obstacles) note.userData.fading = true
 
@@ -225,6 +251,7 @@ export const game = {
     audio.pause()
     rhythm.stop()
     if (this.inputRef) this.inputRef.releaseAll()
+    this.touchRef?.reset()
 
     document.body.classList.add('is-paused')
     ui.pauseScreen.classList.remove('hidden')
@@ -274,5 +301,5 @@ export const game = {
 }
 
 audio.onEnded = () => {
-  game.gameOver(true)
+  if (game.isPlaying) game.gameOver(true)
 }
