@@ -1,4 +1,5 @@
 import { CONFIG, MODIFIERS, SPEED_OPTIONS } from './config.js'
+import { gradeRank } from './game/runStats.js'
 
 export const STORAGE_PREFIX = 'cyber-runner:'
 export const STORAGE_KEY_SCORES = 'scores'
@@ -60,9 +61,21 @@ export const highScores = {
     const isScore = stats.score > previous.score
     const isCombo = stats.maxCombo > previous.combo
 
+    const prevAcc = typeof previous.accuracy === 'number' ? previous.accuracy : -1
+    const bestAccuracy =
+      typeof stats.accuracy === 'number'
+        ? Math.max(prevAcc, stats.accuracy)
+        : previous.accuracy
+    const bestGrade =
+      gradeRank(stats.grade) > gradeRank(previous.grade)
+        ? stats.grade
+        : previous.grade
+
     const best = {
       score: Math.max(previous.score, stats.score),
       combo: Math.max(previous.combo, stats.maxCombo),
+      ...(bestAccuracy !== undefined ? { accuracy: bestAccuracy } : {}),
+      ...(bestGrade ? { grade: bestGrade } : {}),
     }
 
     if (!this.data[key]) this.data[key] = {}

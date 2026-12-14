@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { CONFIG, MODIFIERS } from '../src/config.js'
-import { saveSettings, loadSettings } from '../src/storage.js'
+import { saveSettings, loadSettings, highScores } from '../src/storage.js'
 
 describe('Settings persistence', () => {
   let originalWindow
@@ -39,5 +39,42 @@ describe('Settings persistence', () => {
     const loaded = loadSettings()
     expect(loaded.difficulty).toBe('hard')
     expect(MODIFIERS.speed).toBe(1.5)
+  })
+
+  it('stores and upgrades grade and accuracy in highScores while keeping legacy fields compatible', () => {
+    highScores.data = {
+      sofaraway: {
+        easy: { score: 12000, combo: 40 },
+      },
+    }
+    const song = { id: 'sofaraway', url: '/songs/so-far-away.mp3' }
+
+    const first = highScores.submit(song, 'easy', {
+      score: 15000,
+      maxCombo: 35,
+      accuracy: 92.4,
+      grade: 'A',
+    })
+    expect(first.isScore).toBe(true)
+    expect(first.isCombo).toBe(false)
+    expect(first.best).toEqual({
+      score: 15000,
+      combo: 40,
+      accuracy: 92.4,
+      grade: 'A',
+    })
+
+    const second = highScores.submit(song, 'easy', {
+      score: 14000,
+      maxCombo: 55,
+      accuracy: 96.1,
+      grade: 'S',
+    })
+    expect(second.best).toEqual({
+      score: 15000,
+      combo: 55,
+      accuracy: 96.1,
+      grade: 'S',
+    })
   })
 })
