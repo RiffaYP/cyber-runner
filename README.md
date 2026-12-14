@@ -71,6 +71,12 @@ Combo menambah pengali skor. **10 MISS** mengakhiri permainan.
   otomatis di browser — mempertahankan waktu pukulan drum asli tanpa tertarik
   paksa ke grid BPM global. (Catatan ide pengembangan tersimpan di
   [BEAT_CONCEPT.txt](BEAT_CONCEPT.txt) dan [POLISH_IDEAS.txt](POLISH_IDEAS.txt).)
+- **Pemetaan 4 jalur berbasis drum (Opsi B-2) & visual spesial Crash.**
+  Jalur tidak lagi acak: `kick` mengisi sisi kiri (1–2), `snare` di sisi kanan
+  (3–4), `hat` mengalir dengan balok lebih ringkas, dan simbal `crash` muncul
+  sebagai balok emas bercahaya dengan halo ring serta shimmer SFX singkat (di
+  mode **HARD**, `crash` muncul berpasangan sebagai **chord 2 tombol**
+  Kick + Crash). Pola jalur bersifat deterministik per lagu.
 - **Sinkronisasi berbasis audio clock.** Posisi note dan penilaian timing
   dihitung dari `currentTime` elemen audio, sehingga tidak pernah melenceng.
 - **Bloom neon** (EffectComposer + UnrealBloomPass) dengan exposure rendah agar
@@ -116,6 +122,7 @@ berbeda lewat `filterEventsForDifficulty`:
 | Ambang kekuatan (`minStrength`) | 0.42 (`crash` tetap 0.30) | 0.32 (`crash` tetap 0.30) |
 | Posisi waktu note | waktu pukulan drum asli (tanpa snap grid global) | waktu pukulan drum asli (tanpa snap grid global) |
 | Kepadatan aktual (lagu bawaan) | ~60–110 note/menit | ~155–210 note/menit |
+| Simbal `crash` | 1 balok emas aksen spesial | chord 2 tombol (Kick + Crash) |
 | Rasa | santai, fokus ketukan inti & simbal pembuka | padat, mengikuti pukulan drum & hi-hat tanpa spam |
 
 `filterEventsForDifficulty` memakai **strength-first NMS** (memilih pukulan
@@ -159,6 +166,7 @@ cyber-runner/
 │   │   ├── playerMesh.js     # Paddle, pulse, flash
 │   │   └── obstacles.js      # Spawn note, gerak, judge, miss
 │   ├── game/
+│   │   ├── laneMapper.js     # Pemetaan drum -> 4 jalur deterministik (Opsi B-2)
 │   │   ├── rhythmEngine.js   # Penjadwal note
 │   │   ├── gameState.js      # Skor, combo, pause, game over
 │   │   └── input.js          # Keyboard + gamepad
@@ -171,7 +179,7 @@ cyber-runner/
 │   ├── generate-charts.mjs   # Generator offline chart JSON (public/charts/*.json)
 │   ├── diagnose-mp3.mjs      # Diagnostik chart dari file MP3 langsung (Node)
 │   └── analyze-chart.mjs     # Diagnostik chart dari file WAV (Node)
-└── test/                     # Vitest (judgment, config, storage, tempo, quantize, kalibrasi, rhythmEngine, drumAnalyzer)
+└── test/                     # Vitest (judgment, config, storage, tempo, quantize, kalibrasi, rhythmEngine, drumAnalyzer, laneMapper)
 ```
 
 ### Menambah Lagu

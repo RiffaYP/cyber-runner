@@ -46,13 +46,32 @@ b) Lagu Upload Pemain (browser auto-detector)
         pukulan drum.
 
 
-3. PERTIMBANGAN MASA DEPAN: PEMETAAN 4 JALUR (B-1 vs B-2)
----------------------------------------------------------
-Saat ini metadata `type` ("kick" | "snare" | "crash" | "hat") dan `strength`
-sudah diteruskan ke `rhythmEngine`. Untuk tahap pengembangan berikutnya, ada
-dua opsi konsep pemetaan not balok ke 4 jalur permainan:
+3. PEMETAAN 4 JALUR (B-1 vs B-2)
+----------------------------------
+Metadata `type` ("kick" | "snare" | "crash" | "hat") dan `strength` dari
+`rhythmEngine` kini dipetakan ke 4 jalur oleh `src/game/laneMapper.js`.
 
-### OPSI B-1 — Gaya Drum Kit Tetap (ala Rock Band Drums / DrumMania)
+### OPSI B-2 — Gaya Guitar Hero / Arcade Terstruktur [SUDAH DITERAPKAN]
+Diimplementasikan di `src/game/laneMapper.js`, `src/render/obstacles.js`,
+`src/render/playerMesh.js`, `src/audio/sfx.js`, dan `src/main.js`:
+- Kick:
+  Mengisi sisi kiri (Jalur 1 - 2) secara bergantian rapi.
+- Snare:
+  Mengisi sisi kanan (Jalur 3 - 4) secara bergantian rapi.
+- Hi-hat:
+  Mengalir di antara Jalur 2 - 4 dengan balok sedikit lebih ringkas agar
+  terasa lebih ringan dibanding kick/snare.
+- Crash (pembuka bar/reff):
+  * Visual spesial: balok emas bercahaya lebih lebar + ring halo di dasar,
+    pulse emas, serta layer shimmer simbal singkat pada hit SFX.
+  * Mode HARD: muncul sebagai chord 2 balok serentak (Kick di Jalur 1 + Crash
+    di Jalur 4).
+  * Mode EASY: muncul sebagai 1 balok aksen spesial di jalur luar.
+- Deterministik per lagu: reset pada tiap run sehingga pola jari konsisten
+  dan bisa dihafal pemain.
+
+
+### OPSI B-1 — Gaya Drum Kit Tetap (Pertimbangan Masa Depan / Toggle Opsional)
 Pemetaan jalur tetap per instrumen drum:
 - Jalur 1 (Cyan)    : Kick
 - Jalur 2 (Hijau)   : Snare
@@ -73,34 +92,13 @@ Kekurangan:
   Jalur 1 & 2 akan jauh lebih sering ditekan dibanding Jalur 3 & 4.
 
 
-### OPSI B-2 — Gaya Guitar Hero / Arcade Terstruktur (Flowing tapi Konsisten)
-Keempat jalur tetap aktif merata, tetapi jenis drum menentukan karakter pola:
-- Crash (pembuka bar/reff):
-  Memicu aksen kuat (chord 2 jalur atau balok dengan glow/warna khusus) dan
-  memulai pola baru dari sisi luar/pinggir.
-- Kick:
-  Dominan mengisi jalur sisi kiri (Jalur 1 - 2).
-- Snare:
-  Dominan mengisi jalur sisi kanan (Jalur 3 - 4).
-- Hi-hat / Fill:
-  Mengalir di antara jalur untuk menjaga aliran ritme dan variasi jari.
-
-Kelebihan:
-+ Keempat tombol aktif seimbang sehingga gameplay arcade tetap seru.
-+ Otak tetap merasakan sinkronisasi penuh dengan ketukan drum.
-
-Kekurangan:
-- Tidak se-literal simulator drum bagi pemain yang menghafal instrumen drum.
-
-
 4. CATATAN PERTIMBANGAN LANJUTAN
 --------------------------------
 - Intro / Bridge tanpa drum:
-  Apakah layar dibiarkan kosong menunggu drum pertama masuk (paling akurat),
-  atau diberi penanda visual / not melodi ringan pada bagian intro yang panjang?
+  Layar tetap bersih menunggu drum masuk (sudah dibantu drum-presence gate &
+  persentil puncak), bisa dipertimbangkan penanda hitung mundur masuk drum
+  untuk intro yang sangat panjang.
 - Visual not balok khusus `crash`:
-  Ukuran sedikit lebih lebar atau efek ring/pulse ekstra agar pembuka bar
-  langsung terlihat mencolok.
-- Dukungan chord (2 tombol ditekan bersamaan):
-  Perlu penyesuaian di `input.js` / `touch.js` agar multi-hit di frame yang
-  sama (terutama Kick + Crash) dinilai adil dan nyaman di keyboard & layar sentuh.
+  [Sudah diterapkan] Balok emas bercahaya + halo ring + shimmer SFX.
+- Opsi toggle gaya jalur B-1 vs B-2 di menu pengaturan bila suatu saat pemain
+  ingin memilih mode Drum Kit Tetap.
