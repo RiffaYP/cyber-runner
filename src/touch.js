@@ -5,7 +5,7 @@ export function initTouch(
   root,
   { pressLane, releaseLane, isPlaying, isPaused, onGesture },
 ) {
-  if (!root) return
+  if (!root) return { reset() {} }
 
   const active = new Map() // pointerId -> lane
   const rippleTimers = new Map() // lane -> timeoutId
@@ -39,6 +39,16 @@ export function initTouch(
     )
   }
 
+  function reset() {
+    active.clear()
+    for (const timerId of rippleTimers.values()) clearTimeout(timerId)
+    rippleTimers.clear()
+    for (const zone of root.querySelectorAll('.touch-zone')) {
+      zone.classList.remove('pressed', 'tapped')
+      zone.querySelector('.lane-key')?.classList.remove('active')
+    }
+  }
+
   function onDown(event) {
     const lane = laneAt(event.target)
     if (lane < 0) return
@@ -66,4 +76,7 @@ export function initTouch(
   root.addEventListener('pointerup', onUp)
   root.addEventListener('pointercancel', onUp)
   root.addEventListener('pointerleave', onUp)
+  window.addEventListener('blur', reset)
+
+  return { reset }
 }

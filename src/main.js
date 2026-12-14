@@ -331,7 +331,7 @@ function init() {
   if (isMobile) {
     document.body.classList.add('is-touch')
     ui.touchZones?.classList.remove('hidden')
-    initTouch(ui.touchZones, {
+    game.touchRef = initTouch(ui.touchZones, {
       pressLane: (lane) => input.pressLane(lane),
       releaseLane: (lane) => input.releaseLane(lane),
       isPlaying: () => game.isPlaying && !game.isStarting,

@@ -58,7 +58,9 @@ export const songLibrary = {
         song.available = available
       }),
     )
-    this.selected = this.availableSongs()[0] ?? this.all()[0] ?? null
+    if (!this.selected || !this.isPlayable(this.selected)) {
+      this.selected = this.availableSongs()[0] ?? this.all()[0] ?? null
+    }
     this.render()
   },
 

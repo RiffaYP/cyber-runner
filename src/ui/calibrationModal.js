@@ -123,8 +123,10 @@ export function initCalibrationModal() {
   })
 
   applyBtn.addEventListener('click', () => {
-    CONFIG.audioOffset = suggestedOffsetSeconds
-    const ms = Math.round(suggestedOffsetSeconds * 1000)
+    const limit = CONFIG.audioOffsetLimit
+    const clamped = Math.min(limit, Math.max(-limit, suggestedOffsetSeconds))
+    CONFIG.audioOffset = clamped
+    const ms = Math.round(clamped * 1000)
     if (ui.offsetSlider) ui.offsetSlider.value = String(ms)
     if (ui.offsetReset) {
       ui.offsetReset.textContent = ms === 0 ? '0 ms' : `${ms > 0 ? '+' : ''}${ms} ms`

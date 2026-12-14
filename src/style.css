@@ -992,7 +992,7 @@ kbd {
 #judgement {
   position: absolute;
   left: 50%;
-  top: 22%;
+  top: max(22%, 4.2rem);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
