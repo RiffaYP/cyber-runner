@@ -97,15 +97,15 @@ for (let i = 0; i < PULSE_POOL_SIZE; i++) {
   pulsePool.push({ mesh: ring, life: 0 })
 }
 
-export function spawnPulse(lane, kind) {
+export function spawnPulse(lane, kind, isAccent = false) {
   const slot = pulsePool.find((p) => p.life <= 0) ?? pulsePool[0]
   slot.life = 1
   slot.mesh.visible = true
   slot.mesh.scale.setScalar(0.5)
   slot.mesh.material.color.setHex(
-    kind === 'hit' ? COLORS.lanes[lane] : 0xff4d6d,
+    kind === 'hit' ? (isAccent ? 0xffdf6b : COLORS.lanes[lane]) : 0xff4d6d,
   )
-  slot.mesh.material.opacity = kind === 'hit' ? 0.65 : 0.45
+  slot.mesh.material.opacity = kind === 'hit' ? (isAccent ? 0.85 : 0.65) : 0.45
 }
 
 export function updatePulses(dt) {
@@ -119,13 +119,15 @@ export function updatePulses(dt) {
   }
 }
 
-export function flashPaddle(lane, kind) {
-  spawnPulse(lane, kind)
+export function flashPaddle(lane, kind, isAccent = false) {
+  spawnPulse(lane, kind, isAccent)
 
   if (kind === 'hit') {
     paddleFlash.value = 1
     paddleFlash.color.copy(PADDLE_FLASH.hit)
-    shakeAmount = Math.min(shakeAmount + 0.045, 0.1)
+    shakeAmount = isAccent
+      ? Math.min(shakeAmount + 0.075, 0.13)
+      : Math.min(shakeAmount + 0.045, 0.1)
   } else {
     paddleFlash.value = 0.6
     paddleFlash.color.copy(PADDLE_FLASH.miss)

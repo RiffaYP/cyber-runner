@@ -14,6 +14,54 @@ const noteGeometry = new THREE.BoxGeometry(
 )
 noteGeometry.userData.shared = true
 
+const noteEdgesGeometry = new THREE.EdgesGeometry(noteGeometry)
+noteEdgesGeometry.userData.shared = true
+
+const crashGeometry = new THREE.BoxGeometry(
+  CONFIG.noteSize * 0.88,
+  CONFIG.noteSize * 0.72,
+  CONFIG.noteSize * 0.72,
+)
+crashGeometry.userData.shared = true
+
+const crashEdgesGeometry = new THREE.EdgesGeometry(crashGeometry)
+crashEdgesGeometry.userData.shared = true
+
+const crashMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffe48a,
+  emissive: 0xffd24c,
+  emissiveIntensity: 2.3,
+  metalness: 0.15,
+  roughness: 0.4,
+  transparent: true,
+  opacity: 0.98,
+})
+crashMaterial.userData.shared = true
+
+const crashEdgeMaterial = new THREE.LineBasicMaterial({
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.95,
+})
+crashEdgeMaterial.userData.shared = true
+
+const crashHaloGeometry = new THREE.RingGeometry(
+  CONFIG.noteSize * 0.56,
+  CONFIG.noteSize * 0.66,
+  28,
+)
+crashHaloGeometry.userData.shared = true
+
+const crashHaloMaterial = new THREE.MeshBasicMaterial({
+  color: 0xfff0a6,
+  transparent: true,
+  opacity: 0.75,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+})
+crashHaloMaterial.userData.shared = true
+
 const noteMaterials = COLORS.lanes.map((hex, i) => {
   const params = [
     { colorMul: 0.32, emissive: 1.35 },
@@ -65,19 +113,31 @@ export function removeObstacle(obstacle) {
 }
 
 export const obstacleManager = {
-  spawn(laneIndex, hitTime = 0) {
+  spawn(laneIndex, hitTime = 0, meta = {}) {
     const group = new THREE.Group()
+    const type = meta?.type ?? 'beat'
+    const isAccent = Boolean(meta?.isAccent || type === 'crash')
 
-    group.add(new THREE.Mesh(noteGeometry, noteMaterials[laneIndex]))
-    group.add(
-      new THREE.LineSegments(
-        new THREE.EdgesGeometry(noteGeometry),
-        noteEdgeMaterials[laneIndex],
-      ),
-    )
+    if (isAccent) {
+      group.add(new THREE.Mesh(crashGeometry, crashMaterial))
+      group.add(new THREE.LineSegments(crashEdgesGeometry, crashEdgeMaterial))
+      const halo = new THREE.Mesh(crashHaloGeometry, crashHaloMaterial)
+      halo.rotation.x = -Math.PI / 2
+      halo.position.y = -CONFIG.noteSize * 0.3
+      group.add(halo)
+      group.position.set(laneCenter(laneIndex), CONFIG.noteSize * 0.46, CONFIG.spawnZ)
+    } else {
+      group.add(new THREE.Mesh(noteGeometry, noteMaterials[laneIndex]))
+      group.add(new THREE.LineSegments(noteEdgesGeometry, noteEdgeMaterials[laneIndex]))
+      if (type === 'hat') {
+        group.scale.set(0.84, 0.72, 0.84)
+        group.position.set(laneCenter(laneIndex), CONFIG.noteSize * 0.32, CONFIG.spawnZ)
+      } else {
+        group.position.set(laneCenter(laneIndex), CONFIG.noteSize * 0.42, CONFIG.spawnZ)
+      }
+    }
 
-    group.position.set(laneCenter(laneIndex), CONFIG.noteSize * 0.42, CONFIG.spawnZ)
-    group.userData = { lane: laneIndex, hitTime }
+    group.userData = { lane: laneIndex, hitTime, type, isAccent }
 
     scene.add(group)
     obstacles.push(group)

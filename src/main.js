@@ -79,14 +79,20 @@ analysisJob.onStateChange = (active, label) => {
 game.songLibraryRef = songLibrary
 game.inputRef = input
 
-function onBeat(noteIndex, hitTime) {
+function onBeat(noteIndex, hitTime, noteMeta) {
   if (!game.isPlaying || game.isPaused) return
 
-  const lane = obstacleManager.pickLane(game.recentLanes)
-  game.recentLanes.push(lane)
-  if (game.recentLanes.length > 3) game.recentLanes.shift()
+  const allowChords = beatDetector.resolveMode(game.difficulty) === 'hard'
+  const spawns = game.laneMapper.pick(noteMeta, { allowChords })
 
-  obstacleManager.spawn(mirrorLane(lane), hitTime)
+  for (const item of spawns) {
+    game.recentLanes.push(item.lane)
+    if (game.recentLanes.length > 3) game.recentLanes.shift()
+    obstacleManager.spawn(mirrorLane(item.lane), hitTime, {
+      type: item.type,
+      isAccent: item.isAccent,
+    })
+  }
 
   const bar = Math.floor(hitTime / (rhythm.beatInterval * 4)) + 1
   ui.beat.textContent = String(bar).padStart(2, '0')

@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js'
 
 let audioCtx = null
 let noiseBuffer = null
+let shimmerBuffer = null
 
 function getAudioContext() {
   if (!audioCtx && typeof window !== 'undefined') {
@@ -34,12 +35,22 @@ function getNoiseBuffer(ctx) {
   return noiseBuffer
 }
 
+function getShimmerBuffer(ctx) {
+  if (!shimmerBuffer && ctx) {
+    const bufferSize = Math.floor(ctx.sampleRate * 0.18)
+    shimmerBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
+    const data = shimmerBuffer.getChannelData(0)
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1
+  }
+  return shimmerBuffer
+}
+
 /**
  * Woodblock-style hit. A short pitched body (two detuned sines, fast decay)
  * plus a tiny stick-attack noise burst on top. Dry, percussive, low — no
  * pitch sweep, which is what made the old click sound like a laser.
  */
-export function playHit(grade = 'perfect') {
+export function playHit(grade = 'perfect', noteType = null) {
   if (CONFIG.sfxVolume <= 0) return
   const ctx = getAudioContext()
   if (!ctx) return
@@ -104,6 +115,20 @@ export function playHit(grade = 'perfect') {
   noise.connect(band).connect(tick).connect(master)
   noise.start(now)
   noise.stop(now + 0.012)
+
+  if (noteType === 'crash') {
+    const shimmer = ctx.createBufferSource()
+    shimmer.buffer = getShimmerBuffer(ctx)
+    const hp = ctx.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.setValueAtTime(5500, now)
+    const shimmerGain = ctx.createGain()
+    shimmerGain.gain.setValueAtTime(0.15, now)
+    shimmerGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16)
+    shimmer.connect(hp).connect(shimmerGain).connect(master)
+    shimmer.start(now)
+    shimmer.stop(now + 0.16)
+  }
 }
 
 /** Calibration metronome click: pure, dull, short — easy to tap against. */

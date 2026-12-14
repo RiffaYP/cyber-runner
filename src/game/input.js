@@ -70,9 +70,10 @@ export const input = {
 
     const grade = judgeTiming(Math.abs(hit.timing))
     const finalGrade = grade ?? 'ok'
+    const noteType = hit.note.userData?.type ?? null
 
     removeObstacle(hit.note)
-    this.gameRef.addJudgement(finalGrade, lane, hit.timing)
+    this.gameRef.addJudgement(finalGrade, lane, hit.timing, noteType)
     flashLaneKey(
       lane,
       finalGrade === 'perfect' || finalGrade === 'good' ? 'hit' : 'ok',

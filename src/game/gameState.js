@@ -5,6 +5,7 @@ import { rhythm } from './rhythmEngine.js'
 import { audio } from '../audio/audioEngine.js'
 import { playHit } from '../audio/sfx.js'
 import { beatDetector } from '../chart/beatDetector.js'
+import { createLaneMapper } from './laneMapper.js'
 import {
   obstacleManager,
   obstacles,
@@ -34,11 +35,13 @@ export const game = {
   _popTimer: null,
   inputRef: null,
   songLibraryRef: null,
+  laneMapper: createLaneMapper(),
 
   reset() {
     obstacleManager.clear()
     rhythm.stop()
     rhythm.reset()
+    this.laneMapper.reset()
     if (this.inputRef) this.inputRef.reset()
     ui.hideStartScreen()
 
@@ -119,13 +122,13 @@ export const game = {
     setPaddlePulse(1)
   },
 
-  addJudgement(grade, lane, timing = 0) {
+  addJudgement(grade, lane, timing = 0, noteType = null) {
     this.lastGrade = grade
     this.lastTiming = timing
 
     const isHit = grade === 'perfect' || grade === 'good' || grade === 'ok'
 
-    playHit(grade)
+    playHit(grade, noteType)
 
     if (isHit) {
       this.hits += 1
@@ -136,7 +139,7 @@ export const game = {
       const multiplier = 1 + Math.min(this.combo, 20) * 0.05
       this.score += Math.round(base * multiplier)
 
-      flashPaddle(lane, 'hit')
+      flashPaddle(lane, 'hit', noteType === 'crash')
       this.popScore()
     } else {
       this.combo = 0
