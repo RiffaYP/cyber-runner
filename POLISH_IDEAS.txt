@@ -3,25 +3,24 @@ CYBER RUNNER — CATATAN IDE POLISH HUD, RESULT SCREEN & GAME FEEL
 
 1. POLISH HUD (SAAT BERMAIN)
 ----------------------------
-- Progress Bar Lagu Tipis (2-3 px di tepi paling atas layar):
+- [SUDAH DITERAPKAN] Progress Bar Lagu Tipis (3 px di tepi paling atas layar):
   * Terisi dari kiri ke kanan mengikuti `audio.currentTime / duration`.
-  * Opsional: teks kecil sisa waktu (`01:24 / 03:58`) dan judul lagu + mode.
-- Indikator Pengali Skor (Multiplier) & Combo Milestone:
-  * Menampilkan multiplier aktif (`x1.5`, `MAX 2.0x` warna emas saat combo >= 20).
-  * Efek pop/kilau ekstra saat mencapai kelipatan combo (`25`, `50`, `100`).
-- Live Accuracy % (kecil & rapi di HUD):
+  * Disertai teks waktu (`01:24 / 03:58`) dan judul lagu + mode di pill HUD.
+- [SUDAH DITERAPKAN] Indikator Pengali Skor (Multiplier) & Combo Milestone:
+  * Menampilkan multiplier aktif (`1.5x`, `MAX 2.0x` warna emas saat combo >= 20).
+  * Efek pop/kilau ekstra saat mencapai kelipatan combo (`20`, `25`, `50`, `75`...).
+- [SUDAH DITERAPKAN] Live Accuracy % (kecil & rapi di HUD):
   * Memantau akurasi berjalan secara real-time saat bermain.
-- Label EARLY / LATE pada Judgement Popup:
-  * Menambahkan label kecil `EARLY` (biru) atau `LATE` (oranye) di bawah
-    judgement non-perfect selain angka `+ms` / `-ms` agar terbaca cepat.
+- [SUDAH DITERAPKAN] Label EARLY / LATE pada Judgement Popup:
+  * Menampilkan label `EARLY` (cyan) atau `LATE` (amber) selain angka ms,
+    serta `ON BEAT` bila selisih <= 5 ms.
 
 
 2. POLISH LAYAR AKHIR (RESULT SCREEN — #game-over)
 --------------------------------------------------
-(Membutuhkan pencatatan per-grade di `gameState.js`: perfect, good, ok,
-bad, miss, serta akumulasi timing error).
+(Pencatatan per-grade di `gameState.js` + kalkulasi di `src/game/runStats.js`).
 
-- Accuracy % & Ranking/Grade Besar (S+, S, A, B, C, D):
+- [SUDAH DITERAPKAN] Accuracy % & Ranking/Grade Besar (S+, S, A, B, C, D):
   * Bobot akurasi: PERFECT 100%, GOOD 75%, OK 50%, BAD/MISS 0%.
   * Batas grade:
     - S+ : 100% (ALL PERFECT)
@@ -31,32 +30,32 @@ bad, miss, serta akumulasi timing error).
     - C  : >= 65%
     - D  : < 65%
   * Badge spesial `FULL COMBO` (tamat dengan 0 MISS & 0 BAD) / `ALL PERFECT`.
-- Breakdown Hit:
-  * Ringkasan satu baris: PERFECT · GOOD · OK · BAD · MISS.
-- Rata-rata Timing (AVG TIMING):
-  * Contoh: `AVG +19 ms (LATE)` — memandu pemain menggeser setting OFFSET
+- [SUDAH DITERAPKAN] Breakdown Hit:
+  * Ringkasan satu baris: PERF · GOOD · OK · BAD · MISS.
+- [SUDAH DITERAPKAN] Rata-rata Timing (AVG TIMING):
+  * Contoh: `AVG TIMING · LATE 19 ms` — memandu pemain menggeser setting OFFSET
     bila terasa terus-menerus terlalu cepat/lambat.
-- Simpan & Tampilkan Rekor Lengkap di Menu Lagu:
-  * Simpan `bestGrade` dan `bestAccuracy` bersama `score` dan `combo` di
-    `localStorage`, lalu tampilkan ringkas di bawah dropdown pilih lagu.
+- [SUDAH DITERAPKAN] Simpan & Tampilkan Rekor Lengkap di Menu Lagu:
+  * Menyimpan `grade` dan `accuracy` bersama `score` dan `combo` di
+    `localStorage`, lalu menampilkannya di bawah dropdown pilih lagu.
 
 
 3. POLISH VISUAL & GAME FEEL (JUICE)
 ------------------------------------
-- Danger Vignette:
+- [SUDAH DITERAPKAN] Danger Vignette:
   * Saat `missCount >= 7` (sisa 1-3 nyawa), pinggiran layar memancarkan
-    gradasi merah tipis yang berdenyut halus sebagai peringatan kritis.
-- Partikel / Burst 3D Ringan di Garis Hit:
+    gradasi merah tipis yang berdenyut sebagai peringatan kritis.
+- [OPSIONAL MASA DEPAN] Partikel / Burst 3D Ringan di Garis Hit:
   * Percikan partikel kecil (pool objek ringan tanpa alokasi berulang)
     berwarna sesuai jalur saat `PERFECT` / `GOOD`.
-- Denyut Garis Hit Mengikuti Tempo:
+- [OPSIONAL MASA DEPAN] Denyut Garis Hit Mengikuti Tempo:
   * `hitLine` / rail sedikit berdenyut halus mengikuti `beatInterval`.
 
 
-4. PRIORITAS IMPLEMENTASI YANG DISARANKAN
------------------------------------------
-- Paket 1 (Dampak paling terasa & ringan):
-  Progress bar lagu + Multiplier badge + Result Screen lengkap (Grade,
-  Accuracy %, Breakdown, FULL COMBO, AVG Timing) + tampilkan rekor di menu lagu.
-- Paket 2 (Visual & Feel):
-  Label EARLY/LATE di popup, Danger Vignette, dan partikel hit 3D ringan.
+4. STATUS PRIORITAS IMPLEMENTASI
+--------------------------------
+- Paket 1 (Progress bar + Multiplier badge + Result Screen lengkap Grade,
+  Accuracy %, Breakdown, FULL COMBO, AVG Timing + rekor di menu lagu +
+  EARLY/LATE popup + Danger Vignette): SELESAI.
+- Paket 2 opsional (partikel hit 3D ringan & denyut garis hit tempo): siap
+  dikerjakan bila ingin visual 3D ekstra nanti.

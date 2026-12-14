@@ -95,11 +95,15 @@ Combo menambah pengali skor. **10 MISS** mengakhiri permainan.
   Bluetooth.
 - **Volume terpisah** untuk SFX dan musik.
 - **Preset keybind** `1 2 3 4` atau `D F J K`, plus dukungan **gamepad**.
-- **Pengaturan tersimpan & layar akhir adaptif.** Difficulty, modifier
-  (`SPEED`, `NO-FAIL`, `MIRROR`), audio offset, volume, keybind, dan high score
-  per lagu & difficulty tersimpan di `localStorage`. Layar akhir membedakan
-  **TRACK CLEARED** (lagu tamat) vs **SIGNAL LOST** (gagal karena 10 miss), dan
-  mode fallback beat-grid tetap menghasilkan note jika dekode audio gagal.
+- **HUD informatif & Result Screen lengkap.** Saat bermain tersedia progress
+  bar lagu, waktu berjalan, live Accuracy %, multiplier badge (`MAX 2.0x`),
+  popup `EARLY`/`LATE`/`ON BEAT`, dan *Danger Vignette* saat mendekati 10 miss.
+  Layar akhir membedakan **TRACK CLEARED** (lagu tamat) vs **SIGNAL LOST**
+  (gagal), menampilkan grade (`S+` s/d `D`), badge `FULL COMBO`/`ALL PERFECT`,
+  breakdown `PERF · GOOD · OK · BAD · MISS`, rata-rata timing, serta menyimpan
+  pengaturan & rekor terbaik (`score`, `combo`, `grade`, `accuracy`) di
+  `localStorage` (yang juga tampil langsung di menu pilih lagu). Mode fallback
+  beat-grid tetap menghasilkan note jika dekode audio gagal.
 - **Mobile-friendly**: `100dvh` + safe-area (notch/home bar), zona sentuh
   responsif (`--touch-zone-h`) dengan feedback visual (`active`/`hit`/`ok`/`miss`
   + ripple multi-touch), tombol pause anti-tumpang-tindih, auto-pause saat layar
@@ -168,6 +172,7 @@ cyber-runner/
 │   ├── game/
 │   │   ├── laneMapper.js     # Pemetaan drum -> 4 jalur deterministik (Opsi B-2)
 │   │   ├── rhythmEngine.js   # Penjadwal note
+│   │   ├── runStats.js       # Kalkulasi akurasi, grade, badge & bias timing
 │   │   ├── gameState.js      # Skor, combo, pause, game over
 │   │   └── input.js          # Keyboard + gamepad
 │   └── ui/
@@ -179,7 +184,7 @@ cyber-runner/
 │   ├── generate-charts.mjs   # Generator offline chart JSON (public/charts/*.json)
 │   ├── diagnose-mp3.mjs      # Diagnostik chart dari file MP3 langsung (Node)
 │   └── analyze-chart.mjs     # Diagnostik chart dari file WAV (Node)
-└── test/                     # Vitest (judgment, config, storage, tempo, quantize, kalibrasi, rhythmEngine, drumAnalyzer, laneMapper)
+└── test/                     # Vitest (judgment, config, storage, tempo, quantize, kalibrasi, rhythmEngine, drumAnalyzer, laneMapper, audioEngine, runStats)
 ```
 
 ### Menambah Lagu
