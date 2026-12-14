@@ -8,6 +8,15 @@ import { playHit } from '../audio/sfx.js'
 import { beatDetector } from '../chart/beatDetector.js'
 import { createLaneMapper } from './laneMapper.js'
 import {
+  getMultiplier,
+  calculateAccuracy,
+  calculateGrade,
+  getRunBadge,
+  calculateAvgTimingMs,
+  formatTimingBias,
+  formatTime,
+} from './runStats.js'
+import {
   obstacleManager,
   obstacles,
 } from '../render/obstacles.js'
@@ -27,6 +36,10 @@ export const game = {
   badCount: 0,
   combo: 0,
   maxCombo: 0,
+  counts: { perfect: 0, good: 0, ok: 0, bad: 0, miss: 0 },
+  timingSum: 0,
+  chartDuration: 0,
+  _lastTimeText: '',
   lastGrade: null,
   lastTiming: 0,
   targetLane: 1,
@@ -34,6 +47,7 @@ export const game = {
   currentSong: null,
   difficulty: CONFIG.defaultDifficulty,
   _popTimer: null,
+  _comboTimer: null,
   inputRef: null,
   touchRef: null,
   songLibraryRef: null,
@@ -47,6 +61,7 @@ export const game = {
     if (this.inputRef) this.inputRef.reset()
     this.touchRef?.reset()
     document.body.classList.remove('is-paused')
+    document.body.classList.remove('is-danger')
     ui.hideStartScreen()
 
     this.score = 0
@@ -55,6 +70,9 @@ export const game = {
     this.badCount = 0
     this.combo = 0
     this.maxCombo = 0
+    this.counts = { perfect: 0, good: 0, ok: 0, bad: 0, miss: 0 }
+    this.timingSum = 0
+    this._lastTimeText = ''
     this.lastGrade = null
     this.lastTiming = 0
     this.targetLane = 1
@@ -62,6 +80,8 @@ export const game = {
     this.isPaused = false
 
     ui.beat.textContent = '--'
+    if (ui.songProgressFill) ui.songProgressFill.style.width = '0%'
+    if (ui.hudTime) ui.hudTime.textContent = `00:00 / ${formatTime(this.chartDuration)}`
     this.updateHud()
     setPaddlePulse(0)
     setShakeAmount(0)
@@ -107,9 +127,15 @@ export const game = {
       ui.gameOver.classList.add('hidden')
       ui.pauseScreen.classList.add('hidden')
       ui.hud.classList.remove('hidden')
+      ui.songProgress?.classList.remove('hidden')
       ui.laneKeys.classList.remove('hidden')
       document.body.classList.add('is-playing')
       document.body.classList.remove('is-paused')
+
+      this.chartDuration = chart?.duration || 0
+      if (ui.hudSong) {
+        ui.hudSong.textContent = `${target.title} · ${mode.toUpperCase()}`
+      }
 
       rhythm.configure(beat)
       rhythm.setChart(chart)
@@ -152,19 +178,27 @@ export const game = {
 
     const isHit = grade === 'perfect' || grade === 'good' || grade === 'ok'
 
+    if (Object.prototype.hasOwnProperty.call(this.counts, grade)) {
+      this.counts[grade] += 1
+    }
+
     playHit(grade, noteType)
 
     if (isHit) {
       this.hits += 1
       this.combo += 1
       this.maxCombo = Math.max(this.maxCombo, this.combo)
+      this.timingSum += timing
 
       const base = CONFIG.judgeScore[grade]
-      const multiplier = 1 + Math.min(this.combo, 20) * 0.05
+      const multiplier = getMultiplier(this.combo)
       this.score += Math.round(base * multiplier)
 
       flashPaddle(lane, 'hit', noteType === 'crash')
       this.popScore()
+      if (this.combo === 20 || (this.combo >= 25 && this.combo % 25 === 0)) {
+        this.popCombo()
+      }
     } else {
       this.combo = 0
       if (grade === 'bad') this.badCount += 1
@@ -195,7 +229,9 @@ export const game = {
     this.isPaused = false
     document.body.classList.remove('is-playing')
     document.body.classList.remove('is-paused')
+    document.body.classList.remove('is-danger')
     ui.countdown.classList.add('hidden')
+    ui.songProgress?.classList.add('hidden')
     if (this.songLibraryRef) this.songLibraryRef.stopPreview()
 
     rhythm.stop()
@@ -205,6 +241,11 @@ export const game = {
 
     for (const note of obstacles) note.userData.fading = true
 
+    const accuracy = calculateAccuracy(this.counts, 0)
+    const grade = calculateGrade(accuracy, this.counts, completed)
+    const badge = getRunBadge(this.counts, completed)
+    const avgMs = calculateAvgTimingMs(this.timingSum, this.hits)
+
     ui.gameOver.classList.toggle('is-cleared', completed)
     if (ui.overTitle) {
       ui.overTitle.textContent = completed ? 'TRACK CLEARED' : 'SIGNAL LOST'
@@ -212,9 +253,35 @@ export const game = {
     if (ui.overReason) {
       ui.overReason.textContent = completed ? 'SONG COMPLETE' : 'TOO MANY MISSED NOTES'
     }
+    if (ui.finalGrade) {
+      ui.finalGrade.textContent = grade
+      ui.finalGrade.dataset.grade = grade
+    }
+    if (ui.finalBadge) {
+      if (badge) {
+        ui.finalBadge.textContent = badge
+        ui.finalBadge.dataset.badge = badge
+        ui.finalBadge.classList.remove('hidden')
+      } else {
+        ui.finalBadge.classList.add('hidden')
+      }
+    }
     ui.finalScore.textContent = String(this.score)
+    if (ui.finalAccuracy) ui.finalAccuracy.textContent = `${accuracy.toFixed(1)}%`
     ui.finalHits.textContent = String(this.hits)
-    this.renderGameOverRecords()
+    if (ui.bdPerfect) ui.bdPerfect.textContent = String(this.counts.perfect)
+    if (ui.bdGood) ui.bdGood.textContent = String(this.counts.good)
+    if (ui.bdOk) ui.bdOk.textContent = String(this.counts.ok)
+    if (ui.bdBad) ui.bdBad.textContent = String(this.counts.bad)
+    if (ui.bdMiss) ui.bdMiss.textContent = String(this.counts.miss)
+    if (ui.finalTiming) ui.finalTiming.textContent = `AVG TIMING · ${formatTimingBias(avgMs)}`
+
+    this.renderGameOverRecords({
+      score: this.score,
+      maxCombo: this.maxCombo,
+      accuracy,
+      grade,
+    })
     ui.laneKeys.classList.add('hidden')
     ui.pauseButton.classList.add('hidden')
     ui.pauseScreen.classList.add('hidden')
@@ -222,10 +289,9 @@ export const game = {
     if (!completed) setShakeAmount(0.18)
   },
 
-  renderGameOverRecords() {
+  renderGameOverRecords(runStats = { score: this.score, maxCombo: this.maxCombo }) {
     const mode = beatDetector.resolveMode(this.difficulty)
     const song = this.currentSong
-    const runStats = { score: this.score, maxCombo: this.maxCombo }
 
     const result = MODIFIERS.noFail ? null : highScores.submit(song, mode, runStats)
     const best = highScores.get(song, mode)
@@ -257,6 +323,7 @@ export const game = {
     ui.pauseScreen.classList.remove('hidden')
     ui.pauseButton.classList.add('hidden')
     ui.hud.classList.add('hidden')
+    ui.songProgress?.classList.add('hidden')
     ui.laneKeys.classList.add('hidden')
   },
 
@@ -271,6 +338,7 @@ export const game = {
     ui.pauseScreen.classList.add('hidden')
     ui.pauseButton.classList.remove('hidden')
     ui.hud.classList.remove('hidden')
+    ui.songProgress?.classList.remove('hidden')
     ui.laneKeys.classList.remove('hidden')
   },
 
@@ -284,11 +352,45 @@ export const game = {
     rhythm.isRunning = true
   },
 
+  syncDanger() {
+    const danger =
+      this.isPlaying &&
+      !MODIFIERS.noFail &&
+      this.missCount >= CONFIG.maxMisses - 3
+    document.body.classList.toggle('is-danger', danger)
+  },
+
+  updateProgress(currentTime, duration) {
+    const dur =
+      Number.isFinite(duration) && duration > 0 ? duration : this.chartDuration
+    if (ui.songProgressFill && dur > 0) {
+      const pct = Math.min(100, Math.max(0, (currentTime / dur) * 100))
+      ui.songProgressFill.style.width = `${pct.toFixed(2)}%`
+    }
+    if (ui.hudTime) {
+      const nextText = `${formatTime(currentTime)} / ${formatTime(dur)}`
+      if (nextText !== this._lastTimeText) {
+        this._lastTimeText = nextText
+        ui.hudTime.textContent = nextText
+      }
+    }
+  },
+
   updateHud() {
     ui.score.textContent = String(this.score)
+    if (ui.accuracy) {
+      ui.accuracy.textContent = `${calculateAccuracy(this.counts, 100).toFixed(1)}%`
+    }
     ui.misses.textContent = `${this.missCount} / ${CONFIG.maxMisses}`
     ui.combo.textContent = this.combo > 0 ? `x${this.combo}` : '0'
+    if (ui.multiplier) {
+      const mult = getMultiplier(this.combo)
+      ui.multiplier.textContent =
+        mult >= 2 ? 'MAX 2.0x' : `${mult.toFixed(2).replace(/0$/, '')}x`
+      ui.multiplier.classList.toggle('is-max', mult >= 2)
+    }
     ui.misses.classList.toggle('danger', this.missCount >= CONFIG.maxMisses - 3)
+    this.syncDanger()
   },
 
   popScore() {
@@ -297,6 +399,17 @@ export const game = {
     ui.score.classList.add('hud-pop')
     clearTimeout(this._popTimer)
     this._popTimer = setTimeout(() => ui.score.classList.remove('hud-pop'), 160)
+  },
+
+  popCombo() {
+    ui.combo.classList.remove('combo-milestone')
+    void ui.combo.offsetWidth
+    ui.combo.classList.add('combo-milestone')
+    clearTimeout(this._comboTimer)
+    this._comboTimer = setTimeout(
+      () => ui.combo.classList.remove('combo-milestone'),
+      260,
+    )
   },
 }
 

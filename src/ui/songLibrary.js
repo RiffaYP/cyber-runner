@@ -3,6 +3,7 @@ import { ui } from './dom.js'
 import { audio } from '../audio/audioEngine.js'
 import { readId3Tags } from '../audio/id3.js'
 import { beatDetector } from '../chart/beatDetector.js'
+import { highScores } from '../storage.js'
 
 export const songLibrary = {
   bundled: [],
@@ -10,6 +11,7 @@ export const songLibrary = {
   selected: null,
   previewEl: null,
   previewTimer: 0,
+  getDifficulty: null,
 
   init() {
     this.bundled = [...CONFIG.songs]
@@ -136,6 +138,14 @@ export const songLibrary = {
     const bits = [song.title]
     if (song.artist) bits.push(song.artist)
     bits.push(song.source === 'uploaded' ? 'uploaded' : 'bundled')
+    const mode = this.getDifficulty ? this.getDifficulty() : CONFIG.defaultDifficulty
+    const best = highScores.get(song, mode)
+    if (best) {
+      const rankBit = best.grade
+        ? ` (${best.grade}${typeof best.accuracy === 'number' ? ` · ${best.accuracy.toFixed(1)}%` : ''})`
+        : ''
+      bits.push(`BEST ${best.score.toLocaleString()}${rankBit}`)
+    }
     if (ui.songInfo) ui.songInfo.textContent = bits.join('  ·  ')
 
     const playable = this.isPlayable(song)

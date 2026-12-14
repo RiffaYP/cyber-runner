@@ -18,19 +18,31 @@
 
     <!-- Pure DOM overlay: nothing here is drawn inside the WebGL canvas -->
     <div id="ui">
+      <div id="danger-vignette" aria-hidden="true"></div>
+      <div id="song-progress" class="hidden" aria-hidden="true">
+        <div id="song-progress-fill"></div>
+      </div>
+
       <header id="hud" class="hidden">
         <div class="hud-block">
           <span class="hud-label">SCORE</span>
           <span id="score" class="hud-value">0</span>
+          <span id="accuracy" class="hud-sub">100.0%</span>
         </div>
         <div class="hud-block hud-block--warn">
           <span class="hud-label">MISSES</span>
           <span id="misses" class="hud-value">0 / 10</span>
         </div>
-        <div class="hud-spacer"></div>
+        <div class="hud-spacer">
+          <div id="hud-track" class="hud-track">
+            <span id="hud-song" class="hud-song"></span>
+            <span id="hud-time" class="hud-time">00:00 / 00:00</span>
+          </div>
+        </div>
         <div class="hud-block hud-block--right">
           <span class="hud-label">COMBO</span>
           <span id="combo" class="hud-value">0</span>
+          <span id="multiplier" class="hud-mult">1.0x</span>
         </div>
         <div class="hud-block hud-block--right">
           <span class="hud-label">BEAT</span>
@@ -244,9 +256,39 @@
       <div id="game-over" class="hidden">
         <h2 id="over-title" class="over-title">SIGNAL LOST</h2>
         <p id="over-reason" class="over-reason">TOO MANY MISSED NOTES</p>
-        <p class="over-score">FINAL SCORE <span id="final-score">0</span></p>
-        <p class="over-score">NOTES HIT <span id="final-hits">0</span></p>
-        <p class="over-score">BEST COMBO <span id="final-combo">0</span></p>
+
+        <div class="over-rank-row">
+          <span id="final-grade" class="over-grade" data-grade="A">A</span>
+          <span id="final-badge" class="over-badge hidden">FULL COMBO</span>
+        </div>
+
+        <div class="over-stats-grid">
+          <div class="over-stat">
+            <span class="over-stat-label">FINAL SCORE</span>
+            <span id="final-score" class="over-stat-val">0</span>
+          </div>
+          <div class="over-stat">
+            <span class="over-stat-label">ACCURACY</span>
+            <span id="final-accuracy" class="over-stat-val">0.0%</span>
+          </div>
+          <div class="over-stat">
+            <span class="over-stat-label">BEST COMBO</span>
+            <span id="final-combo" class="over-stat-val">0</span>
+          </div>
+          <div class="over-stat">
+            <span class="over-stat-label">NOTES HIT</span>
+            <span id="final-hits" class="over-stat-val">0</span>
+          </div>
+        </div>
+
+        <div id="final-breakdown" class="over-breakdown">
+          <span class="bd-item bd--perfect">PERF <strong id="bd-perfect">0</strong></span>
+          <span class="bd-item bd--good">GOOD <strong id="bd-good">0</strong></span>
+          <span class="bd-item bd--ok">OK <strong id="bd-ok">0</strong></span>
+          <span class="bd-item bd--bad">BAD <strong id="bd-bad">0</strong></span>
+          <span class="bd-item bd--miss">MISS <strong id="bd-miss">0</strong></span>
+        </div>
+        <p id="final-timing" class="over-timing">AVG TIMING · —</p>
 
         <div class="over-best">
           <p class="over-best-line">

@@ -78,6 +78,7 @@ analysisJob.onStateChange = (active, label) => {
 // Connect dependencies
 game.songLibraryRef = songLibrary
 game.inputRef = input
+songLibrary.getDifficulty = () => game.difficulty
 
 function onBeat(noteIndex, hitTime, noteMeta) {
   if (!game.isPlaying || game.isPaused) return
@@ -184,6 +185,7 @@ function goToMainMenu() {
   game.isPaused = false
   document.body.classList.remove('is-playing')
   document.body.classList.remove('is-paused')
+  document.body.classList.remove('is-danger')
   rhythm.stop()
   audio.pause()
   obstacleManager.clear()
@@ -200,6 +202,7 @@ function goToMainMenu() {
   ui.gameOver?.classList.add('hidden')
   ui.pauseScreen?.classList.add('hidden')
   ui.hud?.classList.add('hidden')
+  ui.songProgress?.classList.add('hidden')
   ui.laneKeys?.classList.add('hidden')
   ui.pauseButton?.classList.add('hidden')
 }
@@ -276,6 +279,9 @@ function tick(timestamp) {
     ) {
       game.gameOver(true)
     } else {
+      if (audio.el) {
+        game.updateProgress(audio.el.currentTime, audio.el.duration)
+      }
       const audioTime = audio.getTime()
       rhythm.update(audioTime, onBeat)
       obstacleManager.update(dt)
@@ -340,7 +346,15 @@ function init() {
     })
   }
 
+  const saved = loadSettings()
+  if (saved?.difficulty) {
+    game.difficulty = beatDetector.resolveMode(saved.difficulty)
+  }
+  // Restore saved high scores so the menu & game-over screen show previous records.
+  highScores.load()
+
   songLibrary.init()
+  initSettingsUI(game, songLibrary, beatDetector, prefetchSelectedSong)
 
   ui.songSelect?.addEventListener('change', (event) => {
     songLibrary.select(event.target.value)
@@ -394,15 +408,6 @@ function init() {
 
   ui.analysisCancel?.addEventListener('click', () => cancelAnalysis())
   ui.retryButton?.addEventListener('click', () => retrySelectedSong())
-
-  const saved = loadSettings()
-  if (saved?.difficulty) {
-    game.difficulty = beatDetector.resolveMode(saved.difficulty)
-  }
-  // Restore saved high scores so the game-over screen shows previous records.
-  highScores.load()
-
-  initSettingsUI(game, songLibrary, beatDetector, prefetchSelectedSong)
   updateKeyLabels()
 
   ui.pauseButton?.addEventListener('click', () => game.pause())

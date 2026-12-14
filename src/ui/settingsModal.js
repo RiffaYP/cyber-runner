@@ -151,7 +151,7 @@ export function initSettingsUI(game, songLibrary, beatDetector, prefetchFn) {
   // Difficulty toggle
   for (const button of ui.difficultyButtons) {
     button.addEventListener('click', () => {
-      setDifficulty(button.dataset.difficulty, game, beatDetector, prefetchFn)
+      setDifficulty(button.dataset.difficulty, game, beatDetector, prefetchFn, songLibrary)
     })
   }
   renderDifficulty(game, beatDetector)
@@ -178,12 +178,13 @@ export function updateKeyLabels() {
   }
 }
 
-export function setDifficulty(mode, game, beatDetector, prefetchFn) {
+export function setDifficulty(mode, game, beatDetector, prefetchFn, songLibrary) {
   const next = beatDetector.resolveMode(mode)
   if (game.difficulty === next) return
   game.difficulty = next
   renderDifficulty(game, beatDetector)
   saveSettings({ difficulty: next })
+  songLibrary?.renderInfo()
   if (prefetchFn) prefetchFn()
 }
 

@@ -2,9 +2,15 @@ import { CONFIG } from '../config.js'
 
 export const ui = {
   score: document.getElementById('score'),
+  accuracy: document.getElementById('accuracy'),
   misses: document.getElementById('misses'),
   combo: document.getElementById('combo'),
+  multiplier: document.getElementById('multiplier'),
   beat: document.getElementById('beat'),
+  songProgress: document.getElementById('song-progress'),
+  songProgressFill: document.getElementById('song-progress-fill'),
+  hudSong: document.getElementById('hud-song'),
+  hudTime: document.getElementById('hud-time'),
   hud: document.getElementById('hud'),
   laneKeys: document.getElementById('lane-keys'),
   startScreen: document.getElementById('start-screen'),
@@ -34,9 +40,18 @@ export const ui = {
   gameOver: document.getElementById('game-over'),
   overTitle: document.getElementById('over-title'),
   overReason: document.getElementById('over-reason'),
+  finalGrade: document.getElementById('final-grade'),
+  finalBadge: document.getElementById('final-badge'),
   finalScore: document.getElementById('final-score'),
+  finalAccuracy: document.getElementById('final-accuracy'),
   finalHits: document.getElementById('final-hits'),
   finalCombo: document.getElementById('final-combo'),
+  bdPerfect: document.getElementById('bd-perfect'),
+  bdGood: document.getElementById('bd-good'),
+  bdOk: document.getElementById('bd-ok'),
+  bdBad: document.getElementById('bd-bad'),
+  bdMiss: document.getElementById('bd-miss'),
+  finalTiming: document.getElementById('final-timing'),
   bestScore: document.getElementById('best-score'),
   bestCombo: document.getElementById('best-combo'),
   bestScoreLabel: document.getElementById('best-score-label'),
@@ -115,9 +130,25 @@ export function showJudgement(grade, timing = 0) {
   ui.judgementText.textContent = JUDGEMENT_LABEL[grade] ?? grade.toUpperCase()
 
   const isHit = grade === 'perfect' || grade === 'good' || grade === 'ok'
-  ui.judgementDetail.textContent = isHit
-    ? `${timing >= 0 ? '+' : ''}${(timing * 1000).toFixed(0)} ms`
-    : ''
+  if (isHit) {
+    const ms = Math.round(timing * 1000)
+    if (grade === 'perfect') {
+      ui.judgementDetail.textContent =
+        Math.abs(ms) <= 5
+          ? 'ON BEAT'
+          : ms > 0
+            ? `EARLY ${ms} ms`
+            : `LATE ${Math.abs(ms)} ms`
+      delete el.dataset.bias
+    } else {
+      ui.judgementDetail.textContent =
+        ms > 0 ? `EARLY ${ms} ms` : `LATE ${Math.abs(ms)} ms`
+      el.dataset.bias = ms > 0 ? 'early' : 'late'
+    }
+  } else {
+    ui.judgementDetail.textContent = ''
+    delete el.dataset.bias
+  }
 
   el.dataset.grade = grade
 
@@ -133,6 +164,7 @@ export function clearJudgement() {
   if (!ui.judgement) return
   clearTimeout(judgementTimer)
   ui.judgement.classList.remove('show')
+  delete ui.judgement.dataset.bias
   ui.judgementText.textContent = ''
   ui.judgementDetail.textContent = ''
 }
