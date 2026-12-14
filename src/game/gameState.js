@@ -320,6 +320,7 @@ export const game = {
     this.touchRef?.reset()
 
     document.body.classList.add('is-paused')
+    this.syncDanger()
     ui.pauseScreen.classList.remove('hidden')
     ui.pauseButton.classList.add('hidden')
     ui.hud.classList.add('hidden')
@@ -335,6 +336,7 @@ export const game = {
     audio.resume()
 
     document.body.classList.remove('is-paused')
+    this.syncDanger()
     ui.pauseScreen.classList.add('hidden')
     ui.pauseButton.classList.remove('hidden')
     ui.hud.classList.remove('hidden')
@@ -355,6 +357,7 @@ export const game = {
   syncDanger() {
     const danger =
       this.isPlaying &&
+      !this.isPaused &&
       !MODIFIERS.noFail &&
       this.missCount >= CONFIG.maxMisses - 3
     document.body.classList.toggle('is-danger', danger)
